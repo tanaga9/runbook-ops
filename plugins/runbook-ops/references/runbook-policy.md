@@ -77,7 +77,7 @@ Merged code must stop dependent operations on failure, clear stale state, clean 
 
 ## Scope and environment
 
-Use repository paths relative to a stated working directory; resolve bundled resources from their location without private shell state or fixed checkout paths. Keep external work locations in case inputs and state platform/tool requirements.
+Resolve bundled resources from the explicitly supplied absolute `RUNBOOK_OPS_ROOT`, passing it to execution environments. Resolve relative runbook paths only from a reliably identified target project; otherwise request an absolute path. Never use an incidental shell working directory as a fallback. Keep external work locations in case inputs and state platform/tool requirements.
 
 Follow the execution project's applicable instructions. Honor separate source, target, and runbook locations, verify available access, and mark unresolved references as unconfirmed.
 

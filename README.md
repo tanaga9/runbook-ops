@@ -4,17 +4,26 @@ A small terminal workspace for readable runbooks. Start with an idea, try unders
 
 ## Enter the workspace
 
-From this checkout, prepare Python once:
+To use this checkout from any directory, define its absolute path in `~/.zshrc` (replace the example), then open a new terminal:
 
 ```zsh
-[ ! -d ".venv" ] && python3 -m venv .venv
+export RUNBOOK_OPS_ROOT="/absolute/path/to/runbook-ops"
+```
+
+Prepare Python once. If `RUNBOOK_OPS_ROOT` is unset, run these setup commands from the runbook-ops checkout root:
+
+```zsh
+[ -d "${RUNBOOK_OPS_ROOT:-.}/.venv" ] ||
+  python3 -m venv "${RUNBOOK_OPS_ROOT:-.}/.venv"
 ```
 
 Enter from an interactive zsh:
 
 ```zsh
-source ./shell/ops.zsh
+source "${RUNBOOK_OPS_ROOT:-.}/shell/ops.zsh"
 ```
+
+`ops.zsh` sets `RUNBOOK_OPS_ROOT` to the absolute checkout path when it is unset. Runbook execution uses that resolved root.
 
 On macOS, double-click `runbook.command` to open a terminal in this checkout with runbook mode enabled. It loads your usual zsh settings through `shell/startup/`, then enters the workspace.
 
@@ -46,11 +55,11 @@ Keep one procedure per case under the project's `ops/runbooks/`; `ops/inbox/` is
 
 ## Start Codex for a runbook
 
-Run from this checkout root; workspace activation is optional. Both examples authorize Codex to execute the runbook.
+Run from any directory with `RUNBOOK_OPS_ROOT` set; workspace activation is optional. Both examples authorize Codex to execute the runbook.
 
 - **Instructions:** [ops/prompts/run-runbook.md](ops/prompts/run-runbook.md) supplies the shared execution prompt. The commands below append the mode and target runbook; file contents are read as text, not shell code.
 - **Model:** edit [codex-model.txt](codex-model.txt), containing one model name without quotes or comments. It also applies to the runbook's optional Codex recommendation.
-- **Paths:** for another case, change the runbook path and each `--add-dir` to match its external write locations.
+- **Paths:** `--cd` selects the target Codex project; these bundled examples use `RUNBOOK_OPS_ROOT`. For another case, change `--cd`, the runbook path, and each `--add-dir` as needed. Keep `RUNBOOK_OPS_ROOT` pointing to the shared tools checkout. Relative runbook paths resolve from the identified target project, not the launch directory.
 - **Permissions:** these examples enable automatic approval review and network access for API retrieval. Adjust them for the case; see the official [Codex configuration reference](https://developers.openai.com/codex/config-reference).
 
 ### Interactive execution
@@ -58,15 +67,17 @@ Run from this checkout root; workspace activation is optional. Both examples aut
 Start here: execute the runbook and resolve operational questions through conversation. The execution model writes improvement proposals instead of changing the procedure:
 
 ```zsh
-codex -m "$(< codex-model.txt)" \
+codex -m "$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/codex-model.txt")" \
+  --cd "$RUNBOOK_OPS_ROOT" \
   -c 'model_reasoning_effort="medium"' \
   -c 'sandbox_workspace_write.network_access=true' \
   --approve-for-me \
   --add-dir "$HOME/Downloads" \
   --add-dir "/Volumes/EHDD/AIModels/Lora" \
-  "$(< ops/prompts/run-runbook.md)
+  "$(cat -- "$RUNBOOK_OPS_ROOT/ops/prompts/run-runbook.md")
+RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
 Mode: interactive.
-Runbook: $PWD/ops/runbooks/organize-downloaded-model-pairs.md."
+Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md."
 ```
 
 ### Non-interactive execution
@@ -75,15 +86,17 @@ Once the procedure is stable, use `codex exec` to execute and report results. It
 
 ```zsh
 codex exec --ephemeral \
-  -m "$(< codex-model.txt)" \
+  -m "$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/codex-model.txt")" \
+  --cd "$RUNBOOK_OPS_ROOT" \
   -c 'model_reasoning_effort="medium"' \
   -c 'sandbox_workspace_write.network_access=true' \
   --approve-for-me \
   --add-dir "$HOME/Downloads" \
   --add-dir "/Volumes/EHDD/AIModels/Lora" \
-  "$(< ops/prompts/run-runbook.md)
+  "$(cat -- "$RUNBOOK_OPS_ROOT/ops/prompts/run-runbook.md")
+RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
 Mode: non-interactive.
-Runbook: $PWD/ops/runbooks/organize-downloaded-model-pairs.md."
+Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md."
 ```
 
 ### Review and improve separately

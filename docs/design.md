@@ -13,7 +13,7 @@
 | `tests/` | Automated tests for `src/` utilities only |
 | `.venv/`, `.state/` | Untracked runtime and history |
 
-The two Skills are the behavioral entrypoints: development changes the procedure; execution follows it within the request, reports results, and records improvement proposals. A separate authoring session evaluates proposals across the affected procedure and supporting documents before editing. The shell is optional workspace support, not the execution engine. Model selection belongs to Codex invocation, not the runbook format.
+The two Skills are the behavioral entrypoints: development changes the procedure; execution follows it within the request, reports results, and records improvement proposals. A separate authoring session evaluates proposals across the affected procedure and supporting documents before editing. The shell is optional workspace support, not the execution engine. Model selection belongs to Codex invocation, not the runbook format. `RUNBOOK_OPS_ROOT` identifies the shared checkout independently of the target project and shell working directory.
 
 Runbooks own task-specific selection, decisions, operations, and verification. Shared utilities handle only narrowly defined mechanics; their use must not hide the procedure. Add shared code for demonstrated reuse, not to accommodate a single case.
 

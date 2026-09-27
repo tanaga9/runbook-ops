@@ -2,7 +2,7 @@
 
 ## Workspace
 
-Follow [setup](../README.md#enter-the-workspace). `source ./shell/ops.zsh` enters interactive mode; `ops-leave` restores PATH, Python environment, history options, and prompt hooks. It does not change directories or clear case variables. Non-interactive sourcing does nothing.
+Follow [setup](../README.md#enter-the-workspace). `source "$RUNBOOK_OPS_ROOT/shell/ops.zsh"` enters interactive mode; `ops-leave` restores PATH, Python environment, history options, and prompt hooks. It does not change directories or clear case variables. Non-interactive sourcing does nothing.
 
 | Override (export before entry) | Default |
 | --- | --- |
@@ -14,6 +14,12 @@ History is separate, not secret: commands and arguments are recorded. Entry can 
 The macOS launcher disables Terminal's session save/restore for its dedicated shell to avoid a second history store. Runbook history stays in `.state/` (or `OPS_HISTORY_FILE`); `ops-leave` restores the normal history path.
 
 The bundled Starship profile is used only for this prompt. Existing prompt hooks remain active; the runbook prompt renders after them. Leaving removes only the runbook hook. Prompt rendering makes no network requests or file hashes.
+
+## Resource paths
+
+Export `RUNBOOK_OPS_ROOT` as the absolute runbook-ops checkout path in `~/.zshrc`. Sourcing its `shell/ops.zsh` also establishes the root from the sourced file, rejecting a conflicting value. No project-root variable is required.
+
+GUI-launched agents may not inherit `.zshrc`; supply the root in their prompt and explicitly pass it to command environments. The README launch examples do this. Use this root for bundled tools, Skills, prompts, and model selection; keep case data paths separate. Relative runbook paths require a reliably identified Codex project, not a guessed working directory. Ask for an absolute path if unavailable, and clarify the proposal destination if the target project is ambiguous.
 
 ## Execution
 
