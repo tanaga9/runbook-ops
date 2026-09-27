@@ -32,48 +32,61 @@ In addition to the workspace's zsh and Python 3.10+:
 | [html_fields.py](../../src/html_fields.py) (included) | Extract titles, text, and links without media or explicitly hidden content |
 | [http_fetch.py](../../src/http_fetch.py) (included) | HTTP GET with explicit retry and response-size limits; no file writes or case decisions |
 
-The HTTP utility and SHA-256 verification use Python's standard library. File operations use standard system commands. The HTML reader excludes media, embedded data URLs, scripts, and explicitly hidden elements. It does not evaluate external CSS or JavaScript, interpret model categories, access the network, or change files.
-
-The commands below own extension filtering, exact pair selection, folder matching, and destination checks. Split HTML text may not be reconstructed; unclear matches are deferred. Optional Codex inference is a separate choice.
+The HTML reader does not evaluate CSS or JavaScript and may split visible text. If extraction cannot establish a reliable match, defer the pair.
 
 ## Inputs
 
 Set and export `RUNBOOK_OPS_ROOT` to the absolute runbook-ops checkout path (agents use the value supplied in the launch prompt). Commands work from any directory; runbook mode is optional.
 
+Use the configured category root below. If it is missing, inspect mount suffixes `-1` through `-3` and compare their mounted sources with the intended disk or network share (for example, using `mount` on macOS). A matching folder name alone is insufficient. Record the confirmed source and path, then set `pair_root` to that path. If the source is unclear, ask the operator to identify it; do not search other volume names. Stop if the configured path exists but is invalid, linked, or inaccessible.
+
+The block checks accessibility and linked path components, not volume identity.
+
 ```zsh
 pair_html_reader="${RUNBOOK_OPS_ROOT:-}/src/html_fields.py"
 pair_source="$HOME/Downloads"
-pair_root='/Volumes/EHDD/AIModels/Lora'
+pair_root_configured='/Volumes/EHDD/AIModels/Lora'
+pair_root="$pair_root_configured"
+pair_root_component="$pair_root"
+pair_root_linked=0
+while [[ "$pair_root_component" != / && "$pair_root_component" != . ]]; do
+  if [[ -L "$pair_root_component" ]]; then
+    pair_root_linked=1
+    break
+  fi
+  pair_root_component="${pair_root_component:h}"
+done
 pair_deferred_models=()
-if [[ "${RUNBOOK_OPS_ROOT:-}" == /* && -r "$pair_html_reader" && -f "$RUNBOOK_OPS_ROOT/src/http_fetch.py" ]]; then
+pair_inputs_ready=0
+if [[ "${RUNBOOK_OPS_ROOT:-}" != /* || ! -r "$pair_html_reader" || ! -f "$RUNBOOK_OPS_ROOT/src/http_fetch.py" ]]; then
+  printf 'STOP: required helpers were not found under absolute RUNBOOK_OPS_ROOT.\n'
+elif [[ "$pair_root" != /* || "$pair_root_linked" == 1 || ! -d "$pair_root" || ! -r "$pair_root" || ! -x "$pair_root" ]]; then
+  printf 'STOP: selected category root is not an absolute readable directory: %s\n' "$pair_root"
+else
   export RUNBOOK_OPS_ROOT
   printf 'READY: HTML reader: %s\n' "$pair_html_reader"
-else
-  printf 'STOP: HTML reader not found at %s; correct RUNBOOK_OPS_ROOT and repeat Inputs.\n' "$pair_html_reader"
+  if [[ "$pair_root" != "$pair_root_configured" ]]; then
+    printf 'NOTICE: using confirmed alternate category root: %s\n' "$pair_root"
+  fi
+  printf 'READY: category root: %s\n' "$pair_root"
+  pair_inputs_ready=1
 fi
+(( pair_inputs_ready ))
 ```
 
 - Continue only on `READY`.
-- The seven-day window uses **modification age**. Confirm this criterion; arrival time would require a different check.
+- The seven-day window uses **modification age**, not download arrival time.
 - Keep selected files stable during transfer, including download and sync activity.
-- Never infer `pair_json_state` from a missing file; `unavailable` requires a retrieval result.
 
 ## Step 1: Select the latest eligible pair
 
-Process one pair through Steps 1–3, then repeat from Step 1. On `STOP` or `DEFER`, use [Conditional actions](#conditional-actions); those actions are not part of the successful sequence.
+Process one pair through Steps 1–3, then repeat. On `STOP` or `DEFER`, follow the relevant [conditional action](#conditional-actions).
 
 ### Check
 
 #### Select the latest model
 
-Clear the previous selection and exclude deferred models.
-
-| zsh filter | Meaning |
-| --- | --- |
-| `.` | Regular files only |
-| `N` | Allow no matches |
-| `m-7` | Modified within seven days |
-| `om` | Newest first |
+Select the newest regular model file modified within seven days, excluding deferred models. Clear the previous selection.
 
 ```zsh
 pair_model='' pair_html='' pair_category='' pair_target_model='' pair_target_html='' pair_json='' pair_target_json='' pair_json_state='pending'
@@ -178,7 +191,7 @@ else
 fi
 ```
 
-Continue with one selected HTML. [Defer](#defer-this-pair) on no match or multiple matches; [investigate](#investigate-or-resume) tool errors. Hash evidence identifies the pair, not its category. Step 2 still verifies any JSON against the full-file SHA-256.
+Continue with one selected HTML. [Defer](#defer-this-pair) on no match or multiple matches; [investigate](#investigate-or-resume) tool errors.
 
 #### Check source stability
 
@@ -203,7 +216,7 @@ Continue with the stable pair selected in Step 1.
 
 #### Collect JSON evidence
 
-Use existing JSON when valid; otherwise fetch and save it beside the selected HTML. An explicit User-Agent avoids the 403 observed with Python's default client identifier. No model or HTML is moved here.
+Verify existing JSON against the model hash, or fetch it if absent and save it beside the HTML. Invalid existing JSON stops the procedure.
 
 | Result | Next action |
 | --- | --- |
@@ -293,14 +306,9 @@ fi
 
 #### Review category evidence
 
-Weigh filenames, page titles/text, and available verified JSON together:
+Weigh filenames, HTML, and verified JSON together. Hashes identify the file, not its model family. HTML and API labels may share the same registration error; JSON does not take precedence. This procedure does not validate model-family compatibility from tensors.
 
-- A matching hash establishes file identity, not the model family.
-- HTML and API labels usually share the uploader as their source; agreement does not rule out misregistration. Descriptions and version names may refer to other variants.
-- This procedure does not inspect headers or tensors. Header labels are also author-supplied; tensor compatibility alone may not distinguish related families.
-- Approximate classification from local evidence is acceptable. Explain contradictions and uncertainty when recommending an existing category, a new one, or deferral.
-
-Collect the full evidence for AI, but display only a short candidate summary. No second API lookup is needed:
+Approximate classification is acceptable. Explain contradictions and uncertainty; defer when evidence is insufficient. Collect the evidence and display a short summary:
 
 ```zsh
 pair_category_report=''
@@ -356,22 +364,11 @@ else
 fi
 ```
 
-AI receives the extracted page text and verified JSON; humans see only the summary. Treat labels such as `Base Model` as evidence, not fixed HTML structure: markup may change, and registration may be wrong. A hash mismatch or changing source still requires investigation.
+Label comparison ignores case and punctuation, but does not resolve aliases. Changed HTML markup may require extraction adjustments.
 
-Label comparison ignores case and punctuation, but does not resolve aliases. JSON does not automatically take precedence.
+**Agents:** assess the evidence in the current session; recommend an existing category, a new one, or deferral. Do not launch another Codex.
 
-**Agents:** assess this evidence in the current session; prefer a supported existing category, propose a new one when needed, or defer if evidence is insufficient. Do not launch another Codex.
-
-**For human operators, Codex inference is optional.**
-
-| Situation | Next action |
-| --- | --- |
-| No mismatch is reported and you accept the suggested existing folder | Skip Codex and choose the category below |
-| Evidence conflicts and you want assistance, or a new category is needed | Run [Optional Codex recommendation](#optional-codex-recommendation), then return to category selection |
-| Evidence conflicts but you can choose an existing category | Select it directly below; no candidate is preferred |
-| You cannot accept a candidate without guessing | Use optional Codex or defer; no manual inference is required |
-
-JSON verification and destination checks apply even when Codex is skipped.
+**Human operators:** choose an existing category when the evidence is sufficient, even if labels conflict. For assistance or a new category, use [Optional Codex recommendation](#optional-codex-recommendation), then return to selection. Otherwise defer.
 
 #### Choose the category
 
@@ -442,13 +439,13 @@ else
 fi
 ```
 
-Continue only on `SELECTED`. The selected name is an input, not permission to create or move anything.
+Continue only on `SELECTED`; review the destination paths in Step 3 before moving.
 
 ## Step 3: Move and verify the selected files
 
 ### Check
 
-Continue only with verified JSON (`ready`), or explicitly reported unavailability (`unavailable`) from the conditional guidance.
+Continue only with JSON state `ready` or `unavailable` from Step 2.
 
 Use the reviewed existing category. If the agreed decision is **Create**, first follow [Create a category](#create-a-category), then return here.
 
@@ -486,7 +483,12 @@ try:
         raise ValueError("Provide a root and one category name.")
     if state not in ("ready", "unavailable") or not all(names):
         raise ValueError("Missing paths or unresolved JSON state.")
-    directory = Path(root).resolve() / category
+    root_path = Path(root)
+    if (not root_path.is_absolute()
+            or any(path.is_symlink() for path in (root_path, *root_path.parents))
+            or not root_path.is_dir()):
+        raise ValueError(f"Category root must be an absolute directory with no linked components: {root_path}")
+    directory = root_path.resolve() / category
     if directory.is_symlink() or not directory.is_dir() or not os.access(directory, os.R_OK | os.W_OK | os.X_OK):
         raise ValueError(f"Category missing, linked, or inaccessible: {directory}")
     sources = list(map(Path, names[:3]))
@@ -607,7 +609,7 @@ Verification checks locations, not byte-for-byte integrity.
 | Step 1 returns `NONE` | Finish this pass; distinguish completed work from deferred models and pending JSON |
 | Move unconfirmed | Inspect both locations; follow [delayed visibility guidance](#changing-files-or-delayed-visibility) if needed |
 
-Report deferred model paths and pending JSON retrievals in the conversation; `NONE` means no remaining eligible, non-deferred models, not an empty Downloads folder. Unmatched HTML may remain. Keep pending JSON retrievals separate from successful moves. Retry them later using the moved files' paths. Conditional actions below are not subsequent normal steps.
+Report moved pairs, deferred model paths, and pending JSON retrievals separately. `NONE` means no eligible, non-deferred models remain; unmatched HTML may remain. Retry missing JSON later using the moved files' paths.
 
 ## Conditional actions
 
@@ -732,7 +734,7 @@ Use only when a selected model cannot be paired or classified reliably, or is st
 pair_deferred_models+=( "$pair_model" )
 ```
 
-Return to [Step 1](#step-1-select-the-latest-eligible-pair). Do not exclude a successfully selected pair merely because this command appears in the document.
+Return to [Step 1](#step-1-select-the-latest-eligible-pair).
 
 ### Create a category
 
@@ -750,10 +752,16 @@ On success, return to [Step 3 Check](#step-3-move-and-verify-the-selected-files)
 - Sources still changing: defer the pair.
 - Move still unconfirmed: inspect both locations; do not repeat the move as a check.
 
+### Diagnose destination access
+
+After an access failure, inspect directory permissions, volume state, and the execution environment's denial details. `EACCES` and `EPERM` alone do not establish the cause. Correct the identified problem and obtain any authorization required for the actual operation. Do not use `mv` as a permission test.
+
+Before retrying, follow [Investigate or resume](#investigate-or-resume) to account for any partial move.
+
 ### Investigate or resume
 
 - Correct extraction/tool errors before selecting a pair; errors do not mean no match exists.
-- Resolve destination collisions or access errors before moving.
+- Resolve destination collisions before moving. For access errors, follow [Diagnose destination access](#diagnose-destination-access).
 - Before resuming Step 3, reconstruct and display the pair, JSON state, category, and destinations. Validate saved JSON or repeat collection if its state is unknown.
 - The three moves are not atomic. After interruption, inspect both locations and move only the remaining members after resolving any collision or partial transfer.
 - Report results and pending work in the conversation; do not replay completed moves.
