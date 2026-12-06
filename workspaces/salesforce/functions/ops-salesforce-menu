@@ -1,0 +1,37 @@
+emulate -L zsh
+setopt pipefail
+_ops_prepared=''
+if (( $# != 0 )); then
+  print -u2 'Usage: sf-menu'
+  return 2
+fi
+
+local candidates selected username label action
+candidates=$(command sf org list --skip-connection-status --json | command python3 -c '
+import json
+import sys
+
+groups = json.load(sys.stdin)["result"]
+seen = set()
+for group in ("sandboxes", "scratchOrgs", "devHubs", "other", "nonScratchOrgs"):
+    for org in groups.get(group, []):
+        username = org.get("username")
+        if not isinstance(username, str) or not username.strip() or not username.isprintable():
+            continue
+        if username.startswith("-") or username in seen:
+            continue
+        seen.add(username)
+        alias = org.get("alias")
+        label = username
+        if isinstance(alias, str) and alias.strip() and alias.isprintable():
+            label = f"{alias} ({username})"
+        print(f"{username}\t{label}")
+') || { print -u2 'Could not list Salesforce orgs.'; return 1; }
+selected=$(_ops_pick 'Salesforce org > ' "$candidates" --delimiter=$'\t' --with-nth=2..) || return $?
+username=${selected%%$'\t'*}
+label=${selected#*$'\t'}
+action=$(_ops_pick "$label > " $'List up to 10 accounts\nList up to 10 opportunities') || return $?
+case "$action" in
+  'List up to 10 accounts') ops-salesforce-query "$username" 'SELECT Id, Name FROM Account LIMIT 10' ;;
+  'List up to 10 opportunities') ops-salesforce-query "$username" 'SELECT Id, Name FROM Opportunity LIMIT 10' ;;
+esac

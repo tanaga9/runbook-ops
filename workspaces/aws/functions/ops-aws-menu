@@ -1,0 +1,19 @@
+emulate -L zsh
+_ops_prepared=''
+if (( $# != 0 )); then
+  print -u2 'Usage: aws-menu'
+  return 2
+fi
+
+local profiles profile action
+local -a candidates
+profiles=$(AWS_PAGER='' command aws configure list-profiles) || return 1
+for profile in "${(@f)profiles}"; do
+  [[ -n "$profile" && "$profile" != -* && "$profile" != *[[:cntrl:]]* ]] && candidates+=("$profile")
+done
+profile=$(_ops_pick 'AWS profile > ' "${(F)candidates}") || return $?
+action=$(_ops_pick "$profile > " $'Show caller identity\nList S3 buckets') || return $?
+case "$action" in
+  'Show caller identity') ops-aws-identity "$profile" ;;
+  'List S3 buckets') ops-prepare aws s3api list-buckets --profile "$profile" ;;
+esac

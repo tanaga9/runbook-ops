@@ -23,12 +23,14 @@ Each workspace runs in a child zsh. At an empty prompt, Ctrl+D (or the `exit` co
 
 `ops.command` attaches the child shell to a private tmux pane and closes the pane when the shell exits. To enter runbook mode in an existing zsh without tmux, source `shell/ops.zsh` directly as shown above.
 
-| Workspace | Example |
+| Workspace | Menu or direct helper |
 | --- | --- |
 | Local | `ops-local-list .` |
-| AWS | `ops-aws-identity staging` |
-| Azure | `ops-azure-account staging` |
-| Salesforce | `ops-salesforce-query sandbox 'SELECT Id FROM Account LIMIT 1'` |
+| AWS | `aws-menu` picks a profile and prepares a caller identity check or an S3 bucket listing. |
+| Azure | `az-menu` picks a subscription and prepares a details query or a resource group listing. |
+| Salesforce | `sf-menu` picks an org and prepares a query for up to 10 accounts or opportunities. |
+
+Run a menu command without arguments. The short menu aliases take precedence over same-named commands in the workspace's child zsh. Select the target and then the action. Enter on the last menu puts the complete command in the prompt, with the target shown in the command line. Esc on either list returns to the shell. The direct AWS, Azure, and Salesforce helpers remain available when you already know the arguments.
 
 Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or your shell's line-clearing binding, or press Enter to run it. If preparation fails, stop before the dependent operation. Check the real target state before retrying an interrupted operation. Run `ops-reload` after reviewing changes to the current workspace's functions. A failed load keeps the current functions. Reload clears any command still waiting to be inserted into the prompt.
 

@@ -1,0 +1,34 @@
+emulate -L zsh
+setopt pipefail
+_ops_prepared=''
+if (( $# != 0 )); then
+  print -u2 'Usage: az-menu'
+  return 2
+fi
+
+local candidates selected subscription label action
+candidates=$(command az account list --output json | command python3 -c '
+import json
+import re
+import sys
+
+for account in json.load(sys.stdin):
+    subscription = account.get("id", "")
+    if not isinstance(subscription, str) or not re.fullmatch(
+        r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", subscription
+    ):
+        continue
+    name = account.get("name")
+    label = subscription
+    if isinstance(name, str) and name.strip() and name.isprintable():
+        label = f"{name} ({subscription})"
+    print(f"{subscription}\t{label}")
+') || { print -u2 'Could not list Azure subscriptions.'; return 1; }
+selected=$(_ops_pick 'Azure subscription > ' "$candidates" --delimiter=$'\t' --with-nth=2..) || return $?
+subscription=${selected%%$'\t'*}
+label=${selected#*$'\t'}
+action=$(_ops_pick "$label > " $'Show subscription details\nList resource groups') || return $?
+case "$action" in
+  'Show subscription details') ops-azure-account "$subscription" ;;
+  'List resource groups') ops-prepare az group list --subscription "$subscription" ;;
+esac

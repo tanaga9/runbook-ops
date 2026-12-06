@@ -3,7 +3,12 @@ source "$RUNBOOK_OPS_ROOT/shell/session-metadata.zsh"
 
 function _ops_workspace_enter() {
   emulate -L zsh
-  typeset -g _ops_workspace=$1 _ops_prepared=''
+  typeset -g _ops_workspace=$1 _ops_workspace_menu='' _ops_prepared=''
+  case "$_ops_workspace" in
+    aws) _ops_workspace_menu=aws-menu ;;
+    azure) _ops_workspace_menu=az-menu ;;
+    salesforce) _ops_workspace_menu=sf-menu ;;
+  esac
   typeset -ga _ops_workspace_functions=()
   zmodload zsh/parameter || return 1
   ops-reload || return 1
@@ -19,7 +24,7 @@ function _ops_workspace_enter() {
     print -r -- "Workspace: $_ops_workspace"
     print -u2 'Session metadata unavailable. Share selected output manually.'
   fi
-  print 'Prepare a command with a workspace helper; use ops-reload to reload functions.'
+  print -r -- "Prepare a command with ${_ops_workspace_menu:-a workspace helper}; use ops-reload to reload functions."
 }
 
 function _ops_workspace_leave() {
@@ -28,9 +33,11 @@ function _ops_workspace_leave() {
   for name in "${_ops_workspace_functions[@]}"; do
     unfunction -- "$name"
   done
+  _ops_workspace_functions=()
+  _ops_sync_menu_alias
   add-zle-hook-widget -d line-init _ops_insert_prepared 2>/dev/null || true
   _ops_metadata_leave
-  unset _ops_workspace _ops_prepared _ops_workspace_functions
+  unset _ops_workspace _ops_workspace_menu _ops_prepared _ops_workspace_functions
 }
 
 function _ops_insert_prepared() {
@@ -49,6 +56,32 @@ function ops-prepare() {
     return 2
   fi
   _ops_prepared="${(j: :)${(@qqqq)@}}"
+}
+
+function _ops_pick() {
+  local prompt=$1 choices=$2
+  shift 2
+  if [[ -z "$choices" ]]; then
+    print -u2 -r -- "No choices available for ${prompt% > }."
+    return 1
+  fi
+  if (( ! $+commands[fzf] )); then
+    print -u2 'The selection menu requires fzf on PATH.'
+    return 127
+  fi
+  print -r -- "$choices" |
+    FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= command fzf --sync --height=12 \
+      --layout=reverse --no-sort --no-multi --prompt="$prompt" "$@"
+}
+
+function _ops_sync_menu_alias() {
+  local shortcut=$_ops_workspace_menu entrypoint="ops-$_ops_workspace-menu"
+  [[ -n "$shortcut" ]] || return 0
+  if (( ${_ops_workspace_functions[(Ie)$entrypoint]} )); then
+    alias -- "$shortcut=$entrypoint"
+  elif [[ "${aliases[$shortcut]-}" == "$entrypoint" ]]; then
+    unalias -- "$shortcut"
+  fi
 }
 
 function ops-reload() {
@@ -84,6 +117,7 @@ function ops-reload() {
     functions[$name]=${replacements[$name]}
   done
   _ops_workspace_functions=("${(@ok)replacements}")
+  _ops_sync_menu_alias
   if (( ${#_ops_workspace_functions} )); then
     print -r -- "Available: ${(j:, :)_ops_workspace_functions}"
   else

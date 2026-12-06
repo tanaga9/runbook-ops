@@ -19,7 +19,7 @@ The two Skills are the behavioral entrypoints: development changes the procedure
 
 Runbooks own task-specific selection, decisions, operations, and verification. Workspace helpers validate inputs and prepare the next editable shell command. A human decides whether to execute it. The headless agent execution path still follows the runbook directly.
 
-Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
+Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. The short menu name is an alias for the workspace's menu helper. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
 
 For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf` for terminal menus and allow cancellation. Reserve typed input for values the operator needs to supply directly.
 
