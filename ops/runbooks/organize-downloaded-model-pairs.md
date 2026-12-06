@@ -564,7 +564,7 @@ if (( ${#pair_category_options[@]} )); then
     done
     printf 'Other: Enter another category\nDefer: Leave this pair for later\n'
   )
-  if pair_category_choice=$(print -r -- "$pair_category_choice" | fzf --layout=reverse --no-sort --prompt='Category (review evidence before choosing): '); then
+  if pair_category_choice=$(print -r -- "$pair_category_choice" | fzf --layout=reverse --no-sort --no-mouse --prompt='Category (review evidence before choosing): '); then
     if [[ "$pair_category_choice" == 'Defer: '* ]]; then
       printf 'DEFER: leave this pair for later.\n'
     elif [[ "$pair_category_choice" == 'Other: '* ]]; then

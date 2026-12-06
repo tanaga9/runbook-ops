@@ -46,7 +46,7 @@ while true; do
       exit 127
     fi
     workspace=$(printf '%s\n' Local AWS Azure Salesforce |
-      FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= fzf --sync --height=8 --layout=reverse --no-sort --no-multi \
+      FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= fzf --sync --height=8 --layout=reverse --no-sort --no-multi --no-mouse \
         --info=hidden --prompt='Workspace > ' --header='↑/↓ Move  Enter Select  Esc Exit' \
         --bind='ctrl-d:abort')
     picker_status=$?

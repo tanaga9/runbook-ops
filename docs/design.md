@@ -21,7 +21,7 @@ Runbooks own task-specific selection, decisions, operations, and verification. W
 
 Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. The short menu name is an alias for the workspace's menu helper. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
 
-For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf` for terminal menus and allow cancellation. Reserve typed input for values the operator needs to supply directly.
+For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf --no-mouse` for terminal menus and allow cancellation. Leave mouse dragging and copying to the terminal's own text selection. Reserve typed input for values the operator needs to supply directly.
 
 The launcher runs each workspace in its own attached tmux pane with a private socket. The launcher owns the menu and handles the return after the shell exits. The app-specific tmux config leaves key handling with the shell and terminal. Pane snapshots are pulled on request from the registered socket and pane.
 

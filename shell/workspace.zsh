@@ -71,7 +71,7 @@ function _ops_pick() {
   fi
   print -r -- "$choices" |
     FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= command fzf --sync --height=12 \
-      --layout=reverse --no-sort --no-multi --prompt="$prompt" "$@"
+      --layout=reverse --no-sort --no-multi --no-mouse --prompt="$prompt" "$@"
 }
 
 function _ops_sync_menu_alias() {
