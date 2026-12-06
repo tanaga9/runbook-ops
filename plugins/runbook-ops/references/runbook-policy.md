@@ -72,6 +72,7 @@ Merged code must stop dependent operations on failure, clear stale state, clean 
 - Verify effects, not just command exit codes: a skipped operation can return success. Prepared inputs are not completed operations.
 - Show targets, a short recommendation, uncertainty, and the next choice. Keep detailed evidence available to AI or optional inspection instead of requiring humans to scan raw data or long inventories.
 - Build choices from current available resources. Put a justified recommendation first; offer custom input where useful and allow defer/cancel without silently accepting a default. Use free text when candidates cannot be established.
+- For a human-facing terminal list, use `fzf --no-mouse` with ↑/↓ and Enter. Keep cancellation available and leave text selection and copying to the terminal.
 - Keep labels separate from values, distinguish existing resources from proposed ones, and validate custom input. Selection alone does not create anything.
 - Distinguish observed facts, mechanical hints, and AI recommendations; state uncertainty in conclusions even when the underlying data is verified. If inference is needed in a terminal, provide an actual invocation; prose alone does not run AI. Keep optional inference and its skip path explicit. Do not require humans to guess when they requested assistance.
 

@@ -27,6 +27,7 @@ Use the shared policy's code-block and human-review guidance before handing over
 - Does each block finish a meaningful unit? Combine mechanical intermediate steps, but preserve user choices and consequential review boundaries. Make merged failures stop dependent work.
 - Is the normal path executable in order without accidentally entering recovery? Give optional branches clear triggers, skip paths, and return points.
 - Are inputs derived from current state, choices populated automatically, stale state cleared, and success/failure visible without reading shell exit codes?
+- Can the operator choose from a terminal list with the keyboard, copy visible text, and cancel safely? Apply the shared policy's interactive selection guidance.
 - Does the human see only the information needed for the next decision? Keep detailed evidence available for AI without dumping it into routine output.
 - Are explanations short, plain English, using bullets or compact tables? Keep status-only Front Matter and omit usage history.
 

@@ -23,7 +23,7 @@ Each workspace helper is a zsh function body in a file named after the function,
 
 For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf --no-mouse` for terminal menus and allow cancellation. Leave mouse dragging and copying to the terminal's own text selection. Reserve typed input for values the operator needs to supply directly.
 
-The launcher runs each workspace in its own attached tmux pane with a private socket. The launcher owns the menu and handles the return after the shell exits. The app-specific tmux config leaves key handling with the shell and terminal. Pane snapshots are pulled on request from the registered socket and pane.
+The launcher owns the menu and runs each selected workspace in an attached tmux pane with a private socket. Exiting the child shell returns to the menu. The tmux config leaves key and mouse handling with the shell and terminal, using the terminal's normal screen buffer. Session metadata and the last completed command's status are recorded separately from pane contents. `ops-observe` reads the visible pane on request from the registered socket.
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for procedure rules and [usage](runbook-usage.md) for workspace behavior.
 
@@ -33,7 +33,7 @@ Validation:
 
 ```zsh
 python3 -m unittest discover -s tests -v
-for file in ops.command shell/*.zsh shell/startup/.zshenv shell/startup/.zshrc bin/ops-context workspaces/*/functions/*; do
+for file in ops.command shell/*.zsh shell/startup/.zshenv shell/startup/.zshrc bin/ops-* workspaces/*/functions/*; do
   zsh -n "$file" || break
 done
 ```

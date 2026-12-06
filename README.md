@@ -17,7 +17,9 @@ Prepare Python once. If `RUNBOOK_OPS_ROOT` is unset, run these setup commands fr
   python3 -m venv "${RUNBOOK_OPS_ROOT:-.}/.venv"
 ```
 
-Enter from an interactive zsh:
+On macOS, double-click `ops.command` to open a workspace. Use ↑/↓ and Enter to choose Local, AWS, Azure, or Salesforce. To open Local directly from a terminal, run `"${RUNBOOK_OPS_ROOT:-.}/ops.command" local`. Run it from the checkout root if `RUNBOOK_OPS_ROOT` is unset. You can also pass `aws`, `azure`, or `salesforce`. Ctrl+D at an empty workspace prompt returns to the launcher menu. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).
+
+To activate the runbook venv, history, and prompt in your existing interactive zsh instead:
 
 ```zsh
 source "${RUNBOOK_OPS_ROOT:-.}/shell/ops.zsh"
@@ -25,16 +27,14 @@ source "${RUNBOOK_OPS_ROOT:-.}/shell/ops.zsh"
 
 `ops.zsh` sets `RUNBOOK_OPS_ROOT` to the absolute checkout path when it is unset. Runbook execution uses that resolved root.
 
-On macOS, double-click `ops.command` and use ↑/↓ and Enter to choose Local, AWS, Azure, or Salesforce. The launcher loads your usual zsh settings and the selected workspace's helpers. From a terminal, use `./ops.command local` to open Local directly. A helper prepares an editable command for your next prompt. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).
-
-This switches the venv, history, and prompt. Run `ops-leave` to restore the previous environment. The working directory and case variables remain unchanged. Do not source automatically from `.zshrc` unless every terminal should enter this mode.
+Run `ops-leave` to restore the previous environment after sourcing. The working directory and case variables stay in the current shell. Source from `.zshrc` only if you want runbook mode in every terminal.
 
 ## Tools
 
 | Tool | Role |
 | --- | --- |
 | zsh | Workspace and interactive commands |
-| fzf | Interactive workspace and category menus |
+| fzf | Keyboard selection in workspace, cloud command, and runbook menus |
 | tmux | Required by `ops.command` for one-pane workspaces and on-demand screen sharing |
 | Python 3.10+ | Dedicated venv and readable inline scripts |
 | Starship (optional) | Dedicated prompt; a basic prompt works without it |

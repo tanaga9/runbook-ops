@@ -5,7 +5,7 @@ description: Carry out or resume a specified ready runbook with current-state ch
 
 # Run a runbook
 
-Read the [shared policy](../../references/runbook-policy.md). Execute the procedure, not a transcript of earlier runs. Do not edit the runbook, helper code, or shared environment as a side effect of running it; Record actionable improvements as proposals for a separate `develop-runbook` session. Do not switch to authoring during execution or launch another model to apply them.
+Read the [shared policy](../../references/runbook-policy.md). Execute the procedure, not a transcript of earlier runs. Do not edit the runbook, helper code, or shared environment as a side effect of running it. Record actionable improvements as proposals for a separate `develop-runbook` session. Do not switch to authoring during execution or launch another model to apply them.
 
 ## Establish this run
 
@@ -19,6 +19,8 @@ A request to execute the specified runbook through completion authorizes its sta
 | Scoped agent execution | Perform the explicitly authorized operations and checks up to the stated limit; do not ask again for permission already given |
 
 If scope is unclear, continue safe authorized investigation and ask only for the missing decision. In a non-interactive invocation, stop with a concise unmet requirement instead of waiting for input or guessing. Check may include downloads and local saves; evaluate actual effects, not just its heading.
+
+When the operator asks you to inspect an `ops.command` workspace, use their session ID or look it up with `"$RUNBOOK_OPS_ROOT/bin/ops-context"`. Clarify the target if it remains ambiguous. Use `"$RUNBOOK_OPS_ROOT/bin/ops-last" SESSION_ID` for the last recorded command's exit status and `"$RUNBOOK_OPS_ROOT/bin/ops-observe" SESSION_ID` for requested visible input or output. Follow the runbook's verification checks before marking a step complete.
 
 ## Follow the procedure
 

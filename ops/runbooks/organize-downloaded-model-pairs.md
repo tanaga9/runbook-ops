@@ -12,7 +12,7 @@ Organize recent top-level model downloads with their matching HTML and available
 | --- | --- |
 | File types | `.safetensors` models and saved Civitai `.html` pages |
 | Filenames | Reconcile verified model filenames below; preserve HTML/JSON filenames and place all files directly in the category directory |
-| JSON | Save the full response beside the source HTML, then move all three together: `page.html` → `page.json` |
+| JSON | Save a verified full response as `page.json` beside `page.html`, then move it with the pair when available |
 | Pair identity | Require a reliable match; leave unmatched or ambiguous files in Downloads |
 | Category | Approximate classification is acceptable; a later process checks it |
 | Existing files | Never overwrite a destination; only the reviewed matching JSON `name` value may be updated |
@@ -552,7 +552,7 @@ Run the selector when choices are listed, including `REVIEW REQUIRED`. For `STOP
 
 Do not restart evidence collection after successful AI review: it clears the recommendation.
 
-- Choose an existing folder, or **Enter another category**.
+- Use ↑/↓ and Enter to choose an existing folder, **Enter another category**, or **Leave this pair for later**. Drag and copy text using the terminal's usual controls.
 - Cancel stops this step. A new name requires [Create a category](#create-a-category) in Step 3.
 
 ```zsh

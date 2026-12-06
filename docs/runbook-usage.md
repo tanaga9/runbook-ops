@@ -17,11 +17,11 @@ The bundled Starship profile is used only for this prompt. Existing prompt hooks
 
 ## Human-led workspaces
 
-Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. Use ↑/↓ and Enter to choose a workspace, or pass the workspace name as the first argument to enter it directly. Workspace selection loads helpers. Supply an explicit profile, subscription, or org for cloud commands.
+Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. Use ↑/↓ and Enter to choose a workspace, or pass `local`, `aws`, `azure`, or `salesforce` to open it directly. In `fzf` menus, drag to select text and copy it using the terminal's usual shortcut. Use Esc to cancel a menu.
 
 Each workspace runs in a child zsh. At an empty prompt, Ctrl+D (or the `exit` command) ends that workspace and returns to the menu. Esc or Ctrl+D at the menu exits the launcher. A new selection starts a fresh shell and session in the checkout directory.
 
-`ops.command` attaches the child shell to a private tmux pane and closes the pane when the shell exits. To enter runbook mode in an existing zsh without tmux, source `shell/ops.zsh` directly as shown above.
+The launcher manages a private tmux pane. Use your normal shell and terminal shortcuts. Sourcing `shell/ops.zsh` directly activates the venv, history, and prompt only. Open `ops.command` for workspace helpers and session registration.
 
 | Workspace | Menu or direct helper |
 | --- | --- |
@@ -30,13 +30,23 @@ Each workspace runs in a child zsh. At an empty prompt, Ctrl+D (or the `exit` co
 | Azure | `az-menu` picks a subscription and prepares a details query or a resource group listing. |
 | Salesforce | `sf-menu` picks an org and prepares a query for up to 10 accounts or opportunities. |
 
-Run a menu command without arguments. The short menu aliases take precedence over same-named commands in the workspace's child zsh. Select the target and then the action. Enter on the last menu puts the complete command in the prompt, with the target shown in the command line. Esc on either list returns to the shell. The direct AWS, Azure, and Salesforce helpers remain available when you already know the arguments.
+Run a menu command without arguments. It lists targets from the corresponding CLI, so make the CLI and its profiles or sign-ins available first. Select a target, then an action. Enter on the last list fills the next prompt with the complete command and its explicit target. Esc on either list returns to the shell. Use the direct helpers `ops-aws-identity PROFILE`, `ops-azure-account SUBSCRIPTION`, or `ops-salesforce-query ORG SOQL` if you already know the arguments.
 
-Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or your shell's line-clearing binding, or press Enter to run it. If preparation fails, stop before the dependent operation. Check the real target state before retrying an interrupted operation. Run `ops-reload` after reviewing changes to the current workspace's functions. A failed load keeps the current functions. Reload clears any command still waiting to be inserted into the prompt.
+Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or your shell's line-clearing binding, or press Enter to run it. If preparation fails, stop before the dependent operation. Check the real target state before retrying an interrupted operation.
 
-For assisted execution, tell Codex the runbook, workspace, and the session ID displayed at startup. From a separate shell use the checkout's `bin/ops-context` to list sessions and `bin/ops-last SESSION_ID` to read the last recorded command result. In the workspace, the reference commands default to its own session. Each result is written when the prompt returns and contains timing, working directory, and exit status. A recorded status of 130 is labeled interrupted. If session setup fails, keep using the workspace and share relevant output manually.
+After editing functions, run `ops-reload` to reload only the current workspace's helpers in the same shell and session. A failed load keeps the current functions. Reload clears any command waiting to be inserted at the next prompt. To start a fresh session, exit the child shell and choose the workspace again.
 
-To share the current screen of a tmux-backed workspace, tell Codex the session ID and ask it to run `bin/ops-observe SESSION_ID`. The snapshot includes everything currently visible in that pane, including any typed input or nested shell. It does not include scrollback. For a workspace opened directly, share the relevant lines manually.
+### Share a workspace with Codex
+
+Tell Codex the runbook, workspace, and session ID displayed at startup. From a separate shell, use the checkout's `bin/ops-context` to list sessions. In a registered workspace, `ops-context` and `ops-last` default to that workspace's session.
+
+| Command | Result |
+| --- | --- |
+| `bin/ops-context SESSION_ID` | Workspace and process information for the selected session |
+| `bin/ops-last SESSION_ID` | Timing, working directory, and exit status of the last recorded command. Updated when the prompt returns. Exit status 130 is labeled interrupted. |
+| `bin/ops-observe SESSION_ID` | A snapshot of the visible tmux pane, including input currently on screen and visible nested-shell output. Supply the session ID even inside the workspace. |
+
+Pane snapshots omit scrollback. If a session or pane is unavailable, share the relevant lines manually.
 
 Session files are private to the local user under `${XDG_STATE_HOME:-$HOME/.local/state}/runbook-ops/sessions`. Session metadata contains no shell command text or pane output. `tmux_backed` indicates that the workspace registered a pane. `process_live: true` means the recorded PID, start time, and TTY still match. `false` means the process is gone or the identity changed, and `null` means verification was unavailable. A matching process can have replaced its shell. Run `ops-leave` before replacing the shell with `exec` to clear the session record.
 
