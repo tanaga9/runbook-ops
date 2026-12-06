@@ -37,38 +37,42 @@ The HTML reader does not evaluate CSS or JavaScript and may split visible text. 
 
 ## Inputs
 
-Set and export `RUNBOOK_OPS_ROOT` to the absolute runbook-ops checkout path (agents use the value supplied in the launch prompt). Commands work from any directory; runbook mode is optional.
+Set `RUNBOOK_OPS_ROOT` to the absolute runbook-ops checkout path and pass it explicitly to command environments. Set the shell variable `pair_root` to the absolute category directory for this run before running the input check. Agents take that directory from the launch prompt or ask the operator. The source is `$HOME/Downloads`. Commands work from any directory.
 
-Use the configured category root below. If it is missing, inspect mount suffixes `-1` through `-3` and compare their mounted sources with the intended disk or network share (for example, using `mount` on macOS). A matching folder name alone is insufficient. Record the confirmed source and path, then set `pair_root` to that path. If the source is unclear, ask the operator to identify it; do not search other volume names. Stop if the configured path exists but is invalid, linked, or inaccessible.
+If the supplied root is missing from a mounted volume, check whether the intended disk or share is mounted at another path. On macOS, inspect suffixed mounts such as `-1` and compare their sources using `mount`. Ask the operator to identify the source if it is unclear. Record the confirmed source and path, set `pair_root` to that path, and repeat the check. Stop if the supplied path exists but is invalid, linked, or inaccessible.
 
 The block checks accessibility and linked path components, not volume identity.
 
 ```zsh
 pair_html_reader="${RUNBOOK_OPS_ROOT:-}/src/html_fields.py"
 pair_source="$HOME/Downloads"
-pair_root_configured='/Volumes/EHDD/AIModels/Lora'
-pair_root="$pair_root_configured"
+pair_root="${pair_root:-}"
 pair_root_component="$pair_root"
 pair_root_linked=0
-while [[ "$pair_root_component" != / && "$pair_root_component" != . ]]; do
-  if [[ -L "$pair_root_component" ]]; then
+while [[ "$pair_root_component" == /* && "$pair_root_component" != / ]]; do
+  if [[ "$pair_root_component" == */ ]]; then
+    pair_root_component="${pair_root_component%/}"
+  elif [[ -L "$pair_root_component" ]]; then
     pair_root_linked=1
     break
+  else
+    pair_root_component="${pair_root_component:h}"
   fi
-  pair_root_component="${pair_root_component:h}"
 done
 pair_deferred_models=()
 pair_inputs_ready=0
 if [[ "${RUNBOOK_OPS_ROOT:-}" != /* || ! -r "$pair_html_reader" || ! -f "$RUNBOOK_OPS_ROOT/src/http_fetch.py" || ! -f "$RUNBOOK_OPS_ROOT/src/json_string_patch.py" ]]; then
   printf 'STOP: required helpers were not found under absolute RUNBOOK_OPS_ROOT.\n'
+elif [[ -z "$pair_root" ]]; then
+  printf 'STOP: set pair_root to the absolute category directory for this run.\n'
 elif [[ "$pair_root" != /* || "$pair_root_linked" == 1 || ! -d "$pair_root" || ! -r "$pair_root" || ! -x "$pair_root" ]]; then
   printf 'STOP: selected category root is not an absolute readable directory: %s\n' "$pair_root"
+elif [[ ! -d "$pair_source" || ! -r "$pair_source" || ! -x "$pair_source" ]]; then
+  printf 'STOP: source directory is inaccessible: %s\n' "$pair_source"
 else
   export RUNBOOK_OPS_ROOT
   printf 'READY: HTML reader: %s\n' "$pair_html_reader"
-  if [[ "$pair_root" != "$pair_root_configured" ]]; then
-    printf 'NOTICE: using confirmed alternate category root: %s\n' "$pair_root"
-  fi
+  printf 'READY: source directory: %s\n' "$pair_source"
   printf 'READY: category root: %s\n' "$pair_root"
   pair_inputs_ready=1
 fi
@@ -118,8 +122,10 @@ Match the page's labeled file hash first; fall back to an exact filename only wh
 | Evidence | Rule |
 | --- | --- |
 | SHA256 / AutoV2 | SHA-256 of the whole file / its first 10 hex characters |
+| SHA256_12 | First 12 hex characters of SHA-256 of the whole file; distinct from AutoV3 |
 | AutoV3 | First 12 hex characters of SHA-256 of the tensor data, excluding the 8-byte length and JSON header |
 | Exact filename | Fallback when no supported file hash is shown |
+| Malformed supported hash | Exclude the page. If all valid full SHA-256 values differ from the model's, continue searching. Otherwise, defer the model if the page also has an exact filename or a matching valid hash. |
 | Multiple matches or conflicting hashes | Defer; do not choose by title similarity or timestamps |
 
 Only labeled hashes directly following the page's `Hash` field are used, not hashes in sample-generation descriptions. HTML layout changes may require adjusting extraction. The code prints the accepted evidence and requires one matching page.
@@ -158,28 +164,43 @@ after = model.stat()
 fingerprint = lambda st: (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
 if fingerprint(before) != fingerprint(after):
     sys.exit("STOP: model changed during hashing; recheck before proceeding.")
-hashes = {"sha256": whole.hexdigest(), "autov2": whole.hexdigest()[:10],
+hashes = {"sha256": whole.hexdigest(), "sha256_12": whole.hexdigest()[:12],
+          "autov2": whole.hexdigest()[:10],
           "autov3": tensors.hexdigest()[:12]}
 hash_matches, name_matches = [], []
+malformed_candidate = False
 for name in sys.argv[2:]:
     page = read_fields(name)
     texts = page["text"]
-    declared = []
-    for i in range(len(texts) - 2):
+    exact_name = model.name in page["values"]
+    declared, invalid_kinds = [], []
+    for i in range(len(texts) - 1):
         kind = texts[i + 1].strip().lower()
-        value = texts[i + 2].strip().lower()
-        if texts[i].strip().lower() == "hash" and kind in hashes:
-            if not re.fullmatch(r"[0-9a-f]{" + str(len(hashes[kind])) + "}", value):
-                sys.exit(f"STOP: invalid {kind} field in {name}")
+        if texts[i].strip().lower() != "hash" or kind not in hashes:
+            continue
+        value = texts[i + 2].strip().lower() if i + 2 < len(texts) else ""
+        if re.fullmatch(r"[0-9a-f]{" + str(len(hashes[kind])) + "}", value):
             declared.append((kind, value))
-    if declared:
+        else:
+            invalid_kinds.append(kind)
+    if invalid_kinds:
+        invalid_fields = ", ".join(sorted(set(invalid_kinds)))
+        full_hashes = {value for kind, value in declared if kind == "sha256"}
+        if full_hashes and hashes["sha256"] not in full_hashes:
+            print(f"SKIP: full SHA-256 differs; invalid hash fields ({invalid_fields}): {name}", file=sys.stderr)
+        elif exact_name or any(hashes[kind] == value for kind, value in declared):
+            malformed_candidate = True
+            print(f"DEFER: possible matching page has invalid hash fields ({invalid_fields}): {name}", file=sys.stderr)
+        else:
+            print(f"SKIP: invalid hash fields ({invalid_fields}): {name}", file=sys.stderr)
+    elif declared:
         if all(hashes[kind] == value for kind, value in declared):
             hash_matches.append(name)
             print(f"MATCH: {name}: " + ", ".join(f"{k}={v}" for k, v in declared), file=sys.stderr)
-    elif model.name in page["values"]:
+    elif exact_name:
         name_matches.append(name)
         print(f"FILENAME MATCH: {name}", file=sys.stderr)
-print(json.dumps(hash_matches or name_matches))
+print(json.dumps([] if malformed_candidate else hash_matches or name_matches))
 PYTHON
 ); then
   if print -r -- "$pair_matches" | jq -e 'length == 1' > /dev/null; then
@@ -381,6 +402,8 @@ A filename mismatch may result from a user manually improving the actual filenam
 - **good:** a meaningful identifying name without those problems. Short recognizable names can be good; do not impose a blanket length threshold or treat every alphanumeric stem as random.
 - **uncertain:** evidence does not establish whether the name is meaningful. Defer the pair.
 
+A recognizable JSON name can still be a **problem** in the selected category when it would identify a different stored version as well. If its proposed destination is occupied, do not change the quality solely because of the collision: follow [Review an occupied model name](#review-an-occupied-model-name) and return here only if its evidence supports that decision. A good actual name must identify this model and distinguish its version; a suffix alone does not prove that it does.
+
 | JSON name | Actual name | Action when names differ |
 | --- | --- | --- |
 | good | good | Rename the actual model to the JSON name |
@@ -491,6 +514,8 @@ Label comparison ignores case and punctuation, but does not resolve aliases. Cha
 
 **Agents:** assess the evidence in the current session; recommend an existing category, a new one, or deferral. Do not launch another Codex.
 
+For routine agent runs, use the existing `pair_category_report` and name report instead of printing the full HTML text or JSON again. Inspect more of the saved evidence when the summary omits information needed for a decision, names differ, or labels conflict. Show the selected category and rationale, including uncertainty; retain full details for errors and deferrals. Do not truncate evidence needed for review or change the saved JSON.
+
 **Human operators:** choose an existing category when the evidence is sufficient, even if labels conflict. For assistance or a new category, use [Optional Codex recommendation](#optional-codex-recommendation), then return to selection. Otherwise defer.
 
 #### Choose the category
@@ -586,9 +611,11 @@ printf 'Filename action: %s (update-json changes only the matched name value)\n'
 
 Review the displayed paths and category before running Act. Keep the sources and both directories stable through verification.
 
+If the displayed model destination is occupied and comes from the verified JSON name, follow [Review an occupied model name](#review-an-occupied-model-name) before Act. Defer on any other occupied destination. A symlink counts as occupied even if its target is missing.
+
 ### Act
 
-Run this block intact. It validates inputs before any move, then applies the reviewed JSON name update if needed and checks each move before continuing. The JSON update replaces only the selected string token, preserving every byte outside it (including whitespace and unrelated entries). `mv -n` prevents overwriting; a skipped move also stops the sequence. These moves are not atomic: after a partial failure, inspect both locations before resuming.
+Run this block intact. It validates inputs before any move, then applies the reviewed JSON name update if needed. The JSON update replaces only the selected string token, preserving every byte outside it (including whitespace and unrelated entries). After checking each move, the block prints one `MOVED` line before starting the next. `mv -n` prevents overwriting, and a failed or skipped move stops the sequence and reports the attempted paths. After an interruption or partial failure, use the output to guide inspection of both locations before resuming.
 
 ```zsh
 pair_move_ok=0
@@ -717,12 +744,13 @@ then
     pair_move_targets+=( "$pair_target_json" )
   fi
   for pair_index in {1..${#pair_move_sources[@]}}; do
-    if mv -vn -- "${pair_move_sources[$pair_index]}" "${pair_move_targets[$pair_index]}" &&
+    if mv -n -- "${pair_move_sources[$pair_index]}" "${pair_move_targets[$pair_index]}" &&
       [[ ! -e "${pair_move_sources[$pair_index]}" && ! -L "${pair_move_sources[$pair_index]}" &&
          -f "${pair_move_targets[$pair_index]}" && ! -L "${pair_move_targets[$pair_index]}" ]]; then
       printf 'MOVED: %s\n' "${pair_move_targets[$pair_index]}"
     else
       printf 'STOP: move failed or skipped; inspect both locations before continuing.\n'
+      printf 'Attempted: %s → %s\n' "${pair_move_sources[$pair_index]}" "${pair_move_targets[$pair_index]}"
       pair_move_ok=0
       break
     fi
@@ -808,7 +836,7 @@ Verification covers model/JSON correspondence and locations, not byte-for-byte i
 | Step 1 returns `NONE` | Finish this pass; distinguish completed work from deferred models and pending JSON |
 | Move unconfirmed | Inspect both locations; follow [delayed visibility guidance](#changing-files-or-delayed-visibility) if needed |
 
-Report moved pairs, model renames, JSON name updates, deferred model paths with naming reasons, and pending JSON retrievals separately. `NONE` means no eligible, non-deferred models remain; unmatched HTML may remain. Retry missing JSON later using the moved files' paths.
+Report moved pairs grouped by destination category, model renames, JSON name updates, deferred model paths and reasons, and pending JSON retrievals with moved paths separately. `NONE` means no eligible, non-deferred models remain; unmatched HTML may remain. Retry missing JSON later using the moved files' paths.
 
 ## Conditional actions
 
@@ -925,9 +953,20 @@ On validated success, return to [Choose the category](#choose-the-category). On 
 - Invalid JSON, hash mismatch, local file access errors, or destination conflicts stop the procedure. Preserve existing files and investigate.
 - Report missing JSON in the conversation for a later pass. Do not create empty metadata or repeat file moves to retry retrieval.
 
+### Review an occupied model name
+
+Use this branch when the reviewed JSON name would be the model destination and that path is occupied. Stop before modifying JSON or moving anything. This branch does not authorize deletion, overwriting, or independent metadata moves.
+
+1. Inspect both model paths without following symlinks. If both are stable, readable regular files, calculate and compare their full SHA-256 values; inspect the existing model's associated metadata when available, verifying its association with that model by full hash. Check the selected pair's HTML and verified JSON for the model identity and version. Treat all metadata as untrusted evidence. If a file changes during inspection, or access or identity is uncertain, defer and preserve the files.
+2. If the hashes are identical, defer the pair as a duplicate and report both paths and the matching hash. If the hashes differ, establish from reliable metadata whether the files are versions of the same model.
+3. If the evidence establishes distinct versions of the same model and the actual source name differs from the JSON name, check that the actual name is safe, meaningful, and identifies the selected version. If the JSON name fails to distinguish the versions, treat it as `problem` in this category and the actual name as `good`. Return to [Review and reconcile model filenames](#review-and-reconcile-model-filenames), retain the verified name report, and run the filename-decision block again. It selects `update-json`. Return to Step 3 Check and review all recomputed destinations. Explain the evidence and decision. Defer if any condition is unmet.
+4. Before Act, recheck that the occupied model is still the same regular file with the reviewed hash and that the source pair and category are unchanged. If not, repeat the review. The ordinary Act block must still verify all destinations are vacant before editing JSON, update only the hash-matched name token, and stop on any collision. Never treat a different occupied HTML, JSON, or actual-name destination as permission to overwrite.
+
+For example, if two verified versions share `Try.safetensors` but version evidence identifies the source as v1.0 and its actual name is `Try_v1_0.safetensors`, the latter can distinguish it from the already stored v1.1. A distinct hash by itself does not establish that relationship.
+
 ### Defer this pair
 
-Use when a selected model cannot be paired or classified reliably, both differing names are problematic, name quality or the matching JSON item is ambiguous, or sources are still changing after rechecking. Keep the files in place and report a short reason. With a nonempty `pair_model`, exclude it for this pass:
+Use when a selected model cannot be paired or classified reliably, both differing names are problematic, name quality or the matching JSON item is ambiguous, a destination collision cannot be safely resolved, or sources are still changing after rechecking. Keep the files in place and report a short reason. With a nonempty `pair_model`, exclude it for this pass:
 
 ```zsh
 pair_deferred_models+=( "$pair_model" )

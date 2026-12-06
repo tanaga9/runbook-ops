@@ -57,6 +57,7 @@ Keep one procedure per case under the project's `ops/runbooks/`; `ops/inbox/` is
 
 Run from any directory with `RUNBOOK_OPS_ROOT` set; workspace activation is optional. Both examples authorize Codex to execute the runbook.
 
+- **Model-pair inputs:** Set the shell variable `pair_root` to the absolute category directory for this run. Both examples use it for sandbox access and pass the path in the launch prompt. See the [runbook inputs](ops/runbooks/organize-downloaded-model-pairs.md#inputs).
 - **Instructions:** [ops/prompts/run-runbook.md](ops/prompts/run-runbook.md) supplies the shared execution prompt. The commands below append the mode and target runbook; file contents are read as text, not shell code.
 - **Model:** edit [codex-model.txt](codex-model.txt), containing one model name without quotes or comments. It also applies to the runbook's optional Codex recommendation.
 - **Paths:** `--cd` selects the target Codex project; these bundled examples use `RUNBOOK_OPS_ROOT`. For another case, change `--cd`, the runbook path, and each `--add-dir` as needed. Keep `RUNBOOK_OPS_ROOT` pointing to the shared tools checkout. Relative runbook paths resolve from the identified target project, not the launch directory.
@@ -73,9 +74,10 @@ codex -m "$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/codex-model.txt")"
   -c 'sandbox_workspace_write.network_access=true' \
   --approve-for-me \
   --add-dir "$HOME/Downloads" \
-  --add-dir "/Volumes/EHDD/AIModels/Lora" \
+  --add-dir "${pair_root:?Set pair_root to the absolute category directory}" \
   "$(cat -- "$RUNBOOK_OPS_ROOT/ops/prompts/run-runbook.md")
 RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
+Category directory: $pair_root
 Mode: interactive.
 Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md."
 ```
@@ -92,9 +94,10 @@ codex exec --ephemeral \
   -c 'sandbox_workspace_write.network_access=true' \
   --approve-for-me \
   --add-dir "$HOME/Downloads" \
-  --add-dir "/Volumes/EHDD/AIModels/Lora" \
+  --add-dir "${pair_root:?Set pair_root to the absolute category directory}" \
   "$(cat -- "$RUNBOOK_OPS_ROOT/ops/prompts/run-runbook.md")
 RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
+Category directory: $pair_root
 Mode: non-interactive.
 Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md."
 ```
