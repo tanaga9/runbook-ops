@@ -1,4 +1,4 @@
-"""Read ops session metadata and the last completed command's status."""
+"""Read ops session metadata and explicitly requested pane snapshots."""
 
 import argparse
 import json
@@ -12,6 +12,7 @@ import sys
 
 CHECKOUT = Path(__file__).resolve().parents[1]
 SESSION_ID = re.compile(r"session\.[A-Za-z0-9]{12}\Z")
+OPS_SOCKET = re.compile(r"/tmp/runbook-ops\.[A-Za-z0-9]{8}/socket\Z")
 
 
 def read_fields(path, count):
@@ -48,6 +49,7 @@ def read_session(directory):
         "pid": int(pid),
         "tty": tty,
         "process_live": process_live,
+        "tmux_backed": (directory / "pane").is_file(),
     }
 
 
@@ -69,11 +71,45 @@ def read_operation(directory):
     }
 
 
+def read_pane(directory, session):
+    if not session["tmux_backed"]:
+        raise ValueError("The workspace was opened without tmux.")
+    socket_path, pane_id = read_fields(directory / "pane", 2)
+    if not OPS_SOCKET.fullmatch(socket_path) or not re.fullmatch(r"%[0-9]+", pane_id):
+        raise ValueError("Invalid ops pane record.")
+    socket = Path(socket_path)
+    parent = socket.parent.lstat()
+    info = socket.lstat()
+    if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid != os.getuid() or parent.st_mode & 0o077
+            or not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid()):
+        raise ValueError("The ops socket is not private to the current user.")
+
+    def tmux(*args):
+        result = subprocess.run(
+            ["tmux", "-u", "-S", socket_path, *args], capture_output=True, encoding="utf-8", timeout=5,
+        )
+        if result.returncode:
+            raise ValueError(result.stderr.strip() or "The ops pane is unavailable.")
+        return result.stdout
+
+    target = ("-t", pane_id)
+    describe = ("display-message", "-p", *target, "#{pane_id}\t#{pane_pid}\t#{pane_tty}\t#{pane_dead}")
+    expected = f"{pane_id}\t{session['pid']}\t{session['tty']}\t0"
+    if tmux(*describe).rstrip("\n") != expected:
+        raise ValueError("The pane does not match the recorded workspace process.")
+    output = tmux("capture-pane", "-p", *target)
+    if tmux(*describe).rstrip("\n") != expected or not (directory / "context").is_file():
+        raise ValueError("The workspace changed during capture.")
+    return output
+
+
 def main():
     mode = sys.argv[1]
     parser = argparse.ArgumentParser(prog=mode)
     parser.add_argument("session_id", nargs="?")
     args = parser.parse_args(sys.argv[2:])
+    if mode == "ops-observe" and args.session_id is None:
+        parser.error("supply the session ID of the pane to read")
     session_id = args.session_id or os.environ.get("OPS_SESSION_ID")
     state_home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
     registry = state_home / "runbook-ops/sessions"
@@ -94,6 +130,9 @@ def main():
         parser.error("supply a session ID from ops-context")
     directory = registry / session_id
     session = read_session(directory)
+    if mode == "ops-observe":
+        sys.stdout.buffer.write(read_pane(directory, session).encode("utf-8"))
+        return
     if mode == "ops-last":
         session["operation"] = read_operation(directory)
     print(json.dumps(session, indent=2))

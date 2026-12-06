@@ -35,6 +35,7 @@ This switches the venv, history, and prompt. Run `ops-leave` to restore the prev
 | --- | --- |
 | zsh | Workspace and interactive commands |
 | fzf | Interactive workspace and category menus |
+| tmux | Required by `ops.command` for one-pane workspaces and on-demand screen sharing |
 | Python 3.10+ | Dedicated venv and readable inline scripts |
 | Starship (optional) | Dedicated prompt; a basic prompt works without it |
 | Obsidian (optional) | Edit Notes and runbooks; any Markdown editor works |

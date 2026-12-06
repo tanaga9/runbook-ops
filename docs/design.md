@@ -6,7 +6,7 @@
 | `ops.command` | macOS launcher for an interactive workspace |
 | `shell/` | Interactive workspace, command preparation and reload, and session metadata |
 | `workspaces/` | Shell function bodies for the selected workspace |
-| `bin/` | Read-only commands for local session context and the last command result |
+| `bin/` | Read-only commands for local session context, the last command result, and requested pane snapshots |
 | `plugins/runbook-ops/` | Skills and policy for writing and following readable procedures |
 | `ops/prompts/` | Launch instructions, independent of individual runbook procedures |
 | `ops/inbox/` | Optional task briefs and execution improvement proposals for review |
@@ -22,6 +22,8 @@ Runbooks own task-specific selection, decisions, operations, and verification. W
 Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
 
 For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf` for terminal menus and allow cancellation. Reserve typed input for values the operator needs to supply directly.
+
+The launcher runs each workspace in its own attached tmux pane with a private socket. The launcher owns the menu and handles the return after the shell exits. The app-specific tmux config leaves key handling with the shell and terminal. Pane snapshots are pulled on request from the registered socket and pane.
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for procedure rules and [usage](runbook-usage.md) for workspace behavior.
 

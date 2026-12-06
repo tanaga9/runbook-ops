@@ -17,9 +17,11 @@ The bundled Starship profile is used only for this prompt. Existing prompt hooks
 
 ## Human-led workspaces
 
-Open `ops.command` with `fzf` on PATH. Use ↑/↓ and Enter to choose a workspace, or pass the workspace name as the first argument to enter it directly. Workspace selection loads helpers. Supply an explicit profile, subscription, or org for cloud commands.
+Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. Use ↑/↓ and Enter to choose a workspace, or pass the workspace name as the first argument to enter it directly. Workspace selection loads helpers. Supply an explicit profile, subscription, or org for cloud commands.
 
 Each workspace runs in a child zsh. At an empty prompt, Ctrl+D (or the `exit` command) ends that workspace and returns to the menu. Esc or Ctrl+D at the menu exits the launcher. A new selection starts a fresh shell and session in the checkout directory.
+
+`ops.command` attaches the child shell to a private tmux pane and closes the pane when the shell exits. To enter runbook mode in an existing zsh without tmux, source `shell/ops.zsh` directly as shown above.
 
 | Workspace | Example |
 | --- | --- |
@@ -32,9 +34,9 @@ Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or
 
 For assisted execution, tell Codex the runbook, workspace, and the session ID displayed at startup. From a separate shell use the checkout's `bin/ops-context` to list sessions and `bin/ops-last SESSION_ID` to read the last recorded command result. In the workspace, the reference commands default to its own session. Each result is written when the prompt returns and contains timing, working directory, and exit status. A recorded status of 130 is labeled interrupted. If session setup fails, keep using the workspace and share relevant output manually.
 
-When Codex needs command output, share the relevant lines manually. Codex can use the last recorded exit status and the supplied output to help verify the result or suggest the next step.
+To share the current screen of a tmux-backed workspace, tell Codex the session ID and ask it to run `bin/ops-observe SESSION_ID`. The snapshot includes everything currently visible in that pane, including any typed input or nested shell. It does not include scrollback. For a workspace opened directly, share the relevant lines manually.
 
-Session files are private to the local user under `${XDG_STATE_HOME:-$HOME/.local/state}/runbook-ops/sessions`. Session metadata contains no shell command text or captured terminal output. `process_live: true` means the recorded PID, start time, and TTY still match. `false` means the process is gone or the identity changed, and `null` means verification was unavailable. A matching process can have replaced its shell. Run `ops-leave` before replacing the shell with `exec` to clear the session record.
+Session files are private to the local user under `${XDG_STATE_HOME:-$HOME/.local/state}/runbook-ops/sessions`. Session metadata contains no shell command text or pane output. `tmux_backed` indicates that the workspace registered a pane. `process_live: true` means the recorded PID, start time, and TTY still match. `false` means the process is gone or the identity changed, and `null` means verification was unavailable. A matching process can have replaced its shell. Run `ops-leave` before replacing the shell with `exec` to clear the session record.
 
 ## Resource paths
 

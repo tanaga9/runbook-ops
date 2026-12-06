@@ -18,6 +18,9 @@ function _ops_metadata_enter() {
   typeset -g _ops_session_dir
   _ops_session_dir=$(umask 077; command mktemp -d "$sessions/session.XXXXXXXXXXXX") || return 1
   typeset -g _ops_session_id=${_ops_session_dir:t} _ops_started='' _ops_started_cwd=''
+  if [[ -n "${OPS_TMUX_SOCKET-}" && -n "${TMUX_PANE-}" ]]; then
+    printf '%s\0' "$OPS_TMUX_SOCKET" "$TMUX_PANE" > "$_ops_session_dir/pane" || return 1
+  fi
   printf '%s\0' "$RUNBOOK_OPS_ROOT" "$_ops_workspace" "$$" "${TTY:-}" "$identity" > "$_ops_session_dir/context" || return 1
   export OPS_SESSION_ID=$_ops_session_id
   preexec_functions=(_ops_command_started "${preexec_functions[@]}")
@@ -31,7 +34,7 @@ function _ops_metadata_leave() {
   precmd_functions=("${(@)precmd_functions:#_ops_command_finished}")
   zshexit_functions=("${(@)zshexit_functions:#_ops_metadata_leave}")
   local session=$_ops_session_dir
-  command rm -f -- "$session"/{context,operation,operation.tmp}
+  command rm -f -- "$session"/{context,operation,operation.tmp,pane}
   command rmdir -- "$session"
   unset OPS_SESSION_ID _ops_session_dir _ops_session_id _ops_started _ops_started_cwd
 }
