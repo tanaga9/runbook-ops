@@ -1,0 +1,6 @@
+emulate -L zsh
+if (( $# != 2 )) || [[ -z "$1" || -z "$2" ]]; then
+  print -u2 'Usage: ops-salesforce-query ORG SOQL'
+  return 2
+fi
+ops-prepare sf data query --target-org "$1" --query "$2"

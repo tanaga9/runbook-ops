@@ -1,0 +1,7 @@
+emulate -L zsh
+local directory=${1:-.}
+if (( $# > 1 )) || [[ ! -d "$directory" || ! -r "$directory" || ! -x "$directory" ]]; then
+  print -u2 'Usage: ops-local-list [READABLE_DIRECTORY]'
+  return 2
+fi
+ops-prepare ls -la -- "${directory:a}"

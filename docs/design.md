@@ -3,8 +3,10 @@
 | Location | Responsibility |
 | --- | --- |
 | `codex-model.txt` | Shared model name read by Codex invocation commands |
-| `runbook.command` | macOS launcher for an interactive workspace |
-| `shell/` | Enter/leave a venv, isolated history, and prompt; no task logic |
+| `ops.command` | macOS launcher for an interactive workspace |
+| `shell/` | Interactive workspace, command preparation and reload, and session metadata |
+| `workspaces/` | Shell function bodies for the selected workspace |
+| `bin/` | Read-only commands for local session context and the last command result |
 | `plugins/runbook-ops/` | Skills and policy for writing and following readable procedures |
 | `ops/prompts/` | Launch instructions, independent of individual runbook procedures |
 | `ops/inbox/` | Optional task briefs and execution improvement proposals for review |
@@ -15,7 +17,11 @@
 
 The two Skills are the behavioral entrypoints: development changes the procedure; execution follows it within the request, reports results, and records improvement proposals. A separate authoring session evaluates proposals across the affected procedure and supporting documents before editing. The shell is optional workspace support, not the execution engine. Model selection belongs to Codex invocation, not the runbook format. `RUNBOOK_OPS_ROOT` identifies the shared checkout independently of the target project and shell working directory.
 
-Runbooks own task-specific selection, decisions, operations, and verification. Shared utilities handle only narrowly defined mechanics; their use must not hide the procedure. Add shared code for demonstrated reuse, not to accommodate a single case.
+Runbooks own task-specific selection, decisions, operations, and verification. Workspace helpers validate inputs and prepare the next editable shell command. A human decides whether to execute it. The headless agent execution path still follows the runbook directly.
+
+Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
+
+For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf` for terminal menus and allow cancellation. Reserve typed input for values the operator needs to supply directly.
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for procedure rules and [usage](runbook-usage.md) for workspace behavior.
 
@@ -25,7 +31,7 @@ Validation:
 
 ```zsh
 python3 -m unittest discover -s tests -v
-for file in runbook.command shell/*.zsh shell/startup/.zshenv shell/startup/.zshrc; do
+for file in ops.command shell/*.zsh shell/startup/.zshenv shell/startup/.zshrc bin/ops-context workspaces/*/functions/*; do
   zsh -n "$file" || break
 done
 ```

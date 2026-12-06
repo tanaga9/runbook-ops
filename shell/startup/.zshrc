@@ -15,5 +15,8 @@ else
 fi
 unset _ops_launch_had_sessions_disable _ops_launch_sessions_disable
 [[ -r "${ZDOTDIR-$HOME}/.zshrc" ]] && source "${ZDOTDIR-$HOME}/.zshrc"
-cd -- "$OPS_LAUNCH_ROOT" && source "$OPS_LAUNCH_ROOT/shell/ops.zsh"
-unset OPS_LAUNCH_ROOT OPS_LAUNCH_ZDOTDIR OPS_LAUNCH_HAD_ZDOTDIR
+if cd -- "$OPS_LAUNCH_ROOT" && source "$OPS_LAUNCH_ROOT/shell/ops.zsh"; then
+  source "$OPS_LAUNCH_ROOT/shell/workspace.zsh"
+  _ops_workspace_enter "$OPS_LAUNCH_WORKSPACE" || ops-leave
+fi
+unset OPS_LAUNCH_ROOT OPS_LAUNCH_ZDOTDIR OPS_LAUNCH_HAD_ZDOTDIR OPS_LAUNCH_WORKSPACE

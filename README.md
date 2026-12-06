@@ -25,7 +25,7 @@ source "${RUNBOOK_OPS_ROOT:-.}/shell/ops.zsh"
 
 `ops.zsh` sets `RUNBOOK_OPS_ROOT` to the absolute checkout path when it is unset. Runbook execution uses that resolved root.
 
-On macOS, double-click `runbook.command` to open a terminal in this checkout with runbook mode enabled. It loads your usual zsh settings through `shell/startup/`, then enters the workspace.
+On macOS, double-click `ops.command` and use ↑/↓ and Enter to choose Local, AWS, Azure, or Salesforce. The launcher loads your usual zsh settings and the selected workspace's helpers. From a terminal, use `./ops.command local` to open Local directly. A helper prepares an editable command for your next prompt. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).
 
 This switches the venv, history, and prompt. Run `ops-leave` to restore the previous environment. The working directory and case variables remain unchanged. Do not source automatically from `.zshrc` unless every terminal should enter this mode.
 
@@ -34,6 +34,7 @@ This switches the venv, history, and prompt. Run `ops-leave` to restore the prev
 | Tool | Role |
 | --- | --- |
 | zsh | Workspace and interactive commands |
+| fzf | Interactive workspace and category menus |
 | Python 3.10+ | Dedicated venv and readable inline scripts |
 | Starship (optional) | Dedicated prompt; a basic prompt works without it |
 | Obsidian (optional) | Edit Notes and runbooks; any Markdown editor works |

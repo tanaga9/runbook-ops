@@ -1,0 +1,2 @@
+#!/bin/zsh
+exec python3 "${0:A:h:h}/shell/ops_context.py" "${0:t}" "$@"

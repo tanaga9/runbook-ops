@@ -9,4 +9,4 @@ if [[ -n "${RUNBOOK_OPS_ROOT:-}" && "${RUNBOOK_OPS_ROOT:A}" != "${${(%):-%x}:A:h
 fi
 export RUNBOOK_OPS_ROOT="${${(%):-%x}:A:h:h}"
 source "$RUNBOOK_OPS_ROOT/shell/session.zsh"
-_ops_session_enter "${${(%):-%x}:A:h:h}"
+_ops_session_enter "$RUNBOOK_OPS_ROOT" "${OPS_LAUNCH_WORKSPACE-}"

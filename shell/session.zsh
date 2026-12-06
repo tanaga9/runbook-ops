@@ -9,11 +9,15 @@ function _ops_session_prompt() {
   else
     PROMPT='%F{cyan}[runbook]%f %~ %# '
   fi
+  [[ -z "${_ops_workspace-}" ]] || PROMPT="%F{cyan}[ops:${_ops_workspace}]%f $PROMPT"
   RPROMPT=''
 }
 
 function ops-leave() {
   [[ ${OPS_RUNBOOK_ACTIVE:-} == 1 ]] || return 0
+  if (( $+functions[_ops_workspace_leave] )); then
+    _ops_workspace_leave
+  fi
   fc -P
   local setting
   for setting in sharehistory incappendhistory incappendhistorytime appendhistory; do
@@ -45,8 +49,10 @@ function ops-leave() {
 function _ops_session_enter() {
   [[ ${OPS_RUNBOOK_ACTIVE:-} == 1 ]] && return 0
   local root=$1
+  local workspace=${2-}
+  [[ "$workspace" != *[^a-z]* ]] || return 1
   local venv=${OPS_VENV:-$root/.venv}
-  local history_file=${OPS_HISTORY_FILE:-$root/.state/runbook-history}
+  local history_file=${OPS_HISTORY_FILE:-$root/.state/runbook-history${workspace:+-$workspace}}
   if [[ ! -x "$venv/bin/python" || ! -f "$venv/pyvenv.cfg" ]]; then
     print -u2 -- "Runbook mode needs a prepared venv: $venv"
     print -u2 -- "Create it once: python3 -m venv ${(q)venv}"

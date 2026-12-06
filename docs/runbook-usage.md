@@ -7,13 +7,34 @@ Follow [setup](../README.md#enter-the-workspace). `source "$RUNBOOK_OPS_ROOT/she
 | Override (export before entry) | Default |
 | --- | --- |
 | `OPS_VENV` | Checkout `.venv` |
-| `OPS_HISTORY_FILE` | Checkout `.state/runbook-history` |
+| `OPS_HISTORY_FILE` | Checkout `.state/runbook-history` for direct sourcing, or `.state/runbook-history-<workspace>` for `ops.command` |
 
 History is separate, not secret: commands and arguments are recorded. Entry can remain in normal history; third-party history plugins may keep their own logs. Avoid switching venvs or starting nested interactive shells while active. Re-entry does not stack modes; leave and re-enter after configuration changes.
 
 The macOS launcher disables Terminal's session save/restore for its dedicated shell to avoid a second history store. Runbook history stays in `.state/` (or `OPS_HISTORY_FILE`); `ops-leave` restores the normal history path.
 
-The bundled Starship profile is used only for this prompt. Existing prompt hooks remain active; the runbook prompt renders after them. Leaving removes only the runbook hook. Prompt rendering makes no network requests or file hashes.
+The bundled Starship profile is used only for this prompt. Existing prompt hooks remain active. Leaving removes the hooks installed by ops. Prompt rendering makes no network requests or file hashes.
+
+## Human-led workspaces
+
+Open `ops.command` with `fzf` on PATH. Use ↑/↓ and Enter to choose a workspace, or pass the workspace name as the first argument to enter it directly. Workspace selection loads helpers. Supply an explicit profile, subscription, or org for cloud commands.
+
+Each workspace runs in a child zsh. At an empty prompt, Ctrl+D (or the `exit` command) ends that workspace and returns to the menu. Esc or Ctrl+D at the menu exits the launcher. A new selection starts a fresh shell and session in the checkout directory.
+
+| Workspace | Example |
+| --- | --- |
+| Local | `ops-local-list .` |
+| AWS | `ops-aws-identity staging` |
+| Azure | `ops-azure-account staging` |
+| Salesforce | `ops-salesforce-query sandbox 'SELECT Id FROM Account LIMIT 1'` |
+
+Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or your shell's line-clearing binding, or press Enter to run it. If preparation fails, stop before the dependent operation. Check the real target state before retrying an interrupted operation. Run `ops-reload` after reviewing changes to the current workspace's functions. A failed load keeps the current functions. Reload clears any command still waiting to be inserted into the prompt.
+
+For assisted execution, tell Codex the runbook, workspace, and the session ID displayed at startup. From a separate shell use the checkout's `bin/ops-context` to list sessions and `bin/ops-last SESSION_ID` to read the last recorded command result. In the workspace, the reference commands default to its own session. Each result is written when the prompt returns and contains timing, working directory, and exit status. A recorded status of 130 is labeled interrupted. If session setup fails, keep using the workspace and share relevant output manually.
+
+When Codex needs command output, share the relevant lines manually. Codex can use the last recorded exit status and the supplied output to help verify the result or suggest the next step.
+
+Session files are private to the local user under `${XDG_STATE_HOME:-$HOME/.local/state}/runbook-ops/sessions`. Session metadata contains no shell command text or captured terminal output. `process_live: true` means the recorded PID, start time, and TTY still match. `false` means the process is gone or the identity changed, and `null` means verification was unavailable. A matching process can have replaced its shell. Run `ops-leave` before replacing the shell with `exec` to clear the session record.
 
 ## Resource paths
 

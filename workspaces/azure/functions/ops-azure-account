@@ -1,0 +1,6 @@
+emulate -L zsh
+if (( $# != 1 )) || [[ -z "$1" ]]; then
+  print -u2 'Usage: ops-azure-account SUBSCRIPTION'
+  return 2
+fi
+ops-prepare az account show --subscription "$1"
