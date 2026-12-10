@@ -17,7 +17,7 @@ Prepare Python once. If `RUNBOOK_OPS_ROOT` is unset, run these setup commands fr
   python3 -m venv "${RUNBOOK_OPS_ROOT:-.}/.venv"
 ```
 
-On macOS, double-click `ops.command` to open a workspace. Use ↑/↓ and Enter to choose Local, AWS, Azure, or Salesforce. To open Local directly from a terminal, run `"${RUNBOOK_OPS_ROOT:-.}/ops.command" local`. Run it from the checkout root if `RUNBOOK_OPS_ROOT` is unset. You can also pass `aws`, `azure`, or `salesforce`. Ctrl+D at an empty workspace prompt returns to the launcher menu. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).
+On macOS, double-click `ops.command` to open the workspace picker. Use ↑/↓ and Enter to choose Local, AWS, Azure, or Salesforce. To open Local directly from a terminal, run `"${RUNBOOK_OPS_ROOT:-.}/ops.command" local`. Run it from the checkout root if `RUNBOOK_OPS_ROOT` is unset. You can also pass `aws`, `azure`, or `salesforce`. Ctrl+D at an empty workspace prompt returns to the workspace picker. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).
 
 To activate the runbook venv, history, and prompt in your existing interactive zsh instead:
 
@@ -34,7 +34,7 @@ Run `ops-leave` to restore the previous environment after sourcing. The working 
 | Tool | Role |
 | --- | --- |
 | zsh | Workspace and interactive commands |
-| fzf | Keyboard selection in workspace, cloud command, and runbook menus |
+| fzf | Keyboard selection in the workspace picker, action menus, and runbook menus |
 | tmux | Required by `ops.command` for one-pane workspaces and on-demand screen sharing |
 | Python 3.10+ | Dedicated venv and readable inline scripts |
 | Starship (optional) | Dedicated prompt; a basic prompt works without it |

@@ -17,20 +17,22 @@ The bundled Starship profile is used only for this prompt. Existing prompt hooks
 
 ## Human-led workspaces
 
-Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. Use ↑/↓ and Enter to choose a workspace, or pass `local`, `aws`, `azure`, or `salesforce` to open it directly. In `fzf` menus, drag to select text and copy it using the terminal's usual shortcut. Use Esc to cancel a menu.
+Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. Use ↑/↓ and Enter in the **workspace picker**, or pass `local`, `aws`, `azure`, or `salesforce` to open a workspace directly. In `fzf` menus, drag to select text and copy it using the terminal's usual shortcut. Use Esc to cancel a menu.
 
-Each workspace runs in a child zsh. At an empty prompt, Ctrl+D (or the `exit` command) ends that workspace and returns to the menu. Esc or Ctrl+D at the menu exits the launcher. A new selection starts a fresh shell and session in the checkout directory.
+Each workspace runs in a child zsh. At an empty prompt, Ctrl+D (or the `exit` command) ends that workspace and returns to the workspace picker. Esc or Ctrl+D in the picker exits the launcher. A new selection starts a fresh shell and session in the checkout directory.
 
 The launcher manages a private tmux pane. Use your normal shell and terminal shortcuts. Sourcing `shell/ops.zsh` directly activates the venv, history, and prompt only. Open `ops.command` for workspace helpers and session registration.
 
-| Workspace | Menu or direct helper |
+An **action menu** is a workspace command that prepares an editable shell command from your selections. Press Enter at the shell prompt to execute the prepared command.
+
+| Workspace | Action menu or direct helper |
 | --- | --- |
 | Local | `ops-local-list .` |
 | AWS | `aws-menu` picks a profile and prepares a caller identity check or an S3 bucket listing. |
 | Azure | `az-menu` picks a subscription and prepares a details query or a resource group listing. |
 | Salesforce | `sf-menu` picks an org and prepares a query for up to 10 accounts or opportunities. |
 
-Run a menu command without arguments. It lists targets from the corresponding CLI, so make the CLI and its profiles or sign-ins available first. Select a target, then an action. Enter on the last list fills the next prompt with the complete command and its explicit target. Esc on either list returns to the shell. Use the direct helpers `ops-aws-identity PROFILE`, `ops-azure-account SUBSCRIPTION`, or `ops-salesforce-query ORG SOQL` if you already know the arguments.
+Open an action menu without arguments. The cloud action menus list targets from the corresponding CLI, so make the CLI and its profiles or sign-ins available first. Select a target, then an action. Enter on the last list fills the next prompt with the complete command and its explicit target. Esc on either list returns to the shell. Use the direct helpers `ops-aws-identity PROFILE`, `ops-azure-account SUBSCRIPTION`, or `ops-salesforce-query ORG SOQL` if you already know the arguments.
 
 Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or your shell's line-clearing binding, or press Enter to run it. If preparation fails, stop before the dependent operation. Check the real target state before retrying an interrupted operation.
 

@@ -19,11 +19,13 @@ The two Skills are the behavioral entrypoints: development changes the procedure
 
 Runbooks own task-specific selection, decisions, operations, and verification. Workspace helpers validate inputs and prepare the next editable shell command. A human decides whether to execute it. The headless agent execution path still follows the runbook directly.
 
-Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. The short menu name is an alias for the workspace's menu helper. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
+An action menu is a workspace helper that uses interactive selection to prepare a command. A workspace can expose multiple action menus, and multiple workspaces can call the same menu implementation. Today, each cloud workspace advertises one short alias for its action menu.
+
+Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
 
 For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf --no-mouse` for terminal menus and allow cancellation. Leave mouse dragging and copying to the terminal's own text selection. Reserve typed input for values the operator needs to supply directly.
 
-The launcher owns the menu and runs each selected workspace in an attached tmux pane with a private socket. Exiting the child shell returns to the menu. The tmux config leaves key and mouse handling with the shell and terminal, using the terminal's normal screen buffer. Session metadata and the last completed command's status are recorded separately from pane contents. `ops-observe` reads the visible pane on request from the registered socket.
+The launcher owns the workspace picker and runs each selected workspace in an attached tmux pane with a private socket. Exiting the child shell returns to the workspace picker. The tmux config leaves key and mouse handling with the shell and terminal, using the terminal's normal screen buffer. Session metadata and the last completed command's status are recorded separately from pane contents. `ops-observe` reads the visible pane on request from the registered socket.
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for procedure rules and [usage](runbook-usage.md) for workspace behavior.
 
