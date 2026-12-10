@@ -1,5 +1,6 @@
 # Interactive command preparation and workspace functions.
 source "$RUNBOOK_OPS_ROOT/shell/session-metadata.zsh"
+source "$RUNBOOK_OPS_ROOT/shell/prompt-input.zsh"
 
 function _ops_workspace_enter() {
   emulate -L zsh
@@ -19,6 +20,7 @@ function _ops_workspace_enter() {
   unset OPS_SESSION_ID
   if _ops_metadata_enter; then
     print -r -- "Workspace: $_ops_workspace | Session: $_ops_session_id"
+    [[ -z ${OPS_TMUX_SOCKET-} ]] || _ops_prompt_input_enable "${OPS_TMUX_SOCKET:h}/prompt"
   else
     _ops_metadata_leave
     print -r -- "Workspace: $_ops_workspace"
@@ -35,6 +37,7 @@ function _ops_workspace_leave() {
   done
   _ops_workspace_functions=()
   _ops_sync_menu_alias
+  _ops_prompt_input_disable
   add-zle-hook-widget -d line-init _ops_insert_prepared 2>/dev/null || true
   _ops_metadata_leave
   unset _ops_workspace _ops_workspace_menu _ops_prepared _ops_workspace_functions

@@ -1,10 +1,11 @@
-"""Read ops session metadata and explicitly requested pane snapshots."""
+"""Read ops session state and prepare input in a selected workspace."""
 
 import argparse
 import json
 import os
 from pathlib import Path
 import re
+import socket
 import stat
 import subprocess
 import sys
@@ -71,22 +72,27 @@ def read_operation(directory):
     }
 
 
-def read_pane(directory, session):
+def pane_address(directory, session):
     if not session["tmux_backed"]:
         raise ValueError("The workspace was opened without tmux.")
     socket_path, pane_id = read_fields(directory / "pane", 2)
     if not OPS_SOCKET.fullmatch(socket_path) or not re.fullmatch(r"%[0-9]+", pane_id):
         raise ValueError("Invalid ops pane record.")
-    socket = Path(socket_path)
-    parent = socket.parent.lstat()
-    info = socket.lstat()
+    address = Path(socket_path)
+    parent = address.parent.lstat()
+    info = address.lstat()
     if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid != os.getuid() or parent.st_mode & 0o077
             or not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid()):
         raise ValueError("The ops socket is not private to the current user.")
+    return address, pane_id
+
+
+def read_pane(directory, session):
+    address, pane_id = pane_address(directory, session)
 
     def tmux(*args):
         result = subprocess.run(
-            ["tmux", "-u", "-S", socket_path, *args], capture_output=True, encoding="utf-8", timeout=5,
+            ["tmux", "-u", "-S", str(address), *args], capture_output=True, encoding="utf-8", timeout=5,
         )
         if result.returncode:
             raise ValueError(result.stderr.strip() or "The ops pane is unavailable.")
@@ -103,10 +109,43 @@ def read_pane(directory, session):
     return output
 
 
+def input_prompt(directory, session, command):
+    if not command.strip() or not command.isprintable() or len(command.encode("utf-8")) > 4096:
+        raise ValueError("Supply one printable command line of at most 4096 bytes.")
+    if session["process_live"] is not True:
+        raise ValueError("Could not verify that the workspace process is live.")
+    address, _ = pane_address(directory, session)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(2)
+        try:
+            connection.connect(str(address.with_name("prompt")))
+        except (FileNotFoundError, ConnectionRefusedError) as error:
+            raise ValueError("The workspace prompt is unavailable. Wait for its main prompt or reopen the workspace.") from error
+        try:
+            connection.sendall(command.encode("utf-8"))
+            connection.shutdown(socket.SHUT_WR)
+            with connection.makefile("rb") as response:
+                result = response.read(16)
+        except (TimeoutError, ConnectionError) as error:
+            raise ValueError("Could not confirm input. Check the workspace prompt before retrying.") from error
+    if result == b"busy":
+        raise ValueError("The workspace prompt is busy. Wait for an idle, empty main prompt.")
+    if result == b"invalid":
+        raise ValueError("The workspace rejected the command line.")
+    if result != b"inserted":
+        raise ValueError("Could not confirm input. Check the workspace prompt before retrying.")
+    print("Command inserted at the workspace prompt. Review or edit it before pressing Enter.")
+
+
 def main():
     mode = sys.argv[1]
     parser = argparse.ArgumentParser(prog=mode)
-    parser.add_argument("session_id", nargs="?")
+    if mode == "ops-input":
+        parser.description = "Insert one command line at an empty ops prompt without pressing Enter."
+        parser.add_argument("session_id")
+        parser.add_argument("command")
+    else:
+        parser.add_argument("session_id", nargs="?")
     args = parser.parse_args(sys.argv[2:])
     if mode == "ops-observe" and args.session_id is None:
         parser.error("supply the session ID of the pane to read")
@@ -130,6 +169,9 @@ def main():
         parser.error("supply a session ID from ops-context")
     directory = registry / session_id
     session = read_session(directory)
+    if mode == "ops-input":
+        input_prompt(directory, session, args.command)
+        return
     if mode == "ops-observe":
         sys.stdout.buffer.write(read_pane(directory, session).encode("utf-8"))
         return

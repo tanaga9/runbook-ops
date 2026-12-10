@@ -6,7 +6,7 @@
 | `ops.command` | macOS launcher for an interactive workspace |
 | `shell/` | Interactive workspace, command preparation and reload, and session metadata |
 | `workspaces/` | Shell function bodies for the selected workspace |
-| `bin/` | Read-only commands for local session context, the last command result, and requested pane snapshots |
+| `bin/` | Session context, the last command result, pane snapshots, and prompt input |
 | `plugins/runbook-ops/` | Skills and policy for writing and following readable procedures |
 | `ops/prompts/` | Launch instructions, independent of individual runbook procedures |
 | `ops/inbox/` | Optional task briefs and execution improvement proposals for review |
@@ -26,6 +26,8 @@ Each workspace helper is a zsh function body in a file named after the function,
 For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf --no-mouse` for terminal menus and allow cancellation. Leave mouse dragging and copying to the terminal's own text selection. Reserve typed input for values the operator needs to supply directly.
 
 The launcher owns the workspace picker and runs each selected workspace in an attached tmux pane with a private socket. Exiting the child shell returns to the workspace picker. The tmux config leaves key and mouse handling with the shell and terminal, using the terminal's normal screen buffer. Session metadata and the last completed command's status are recorded separately from pane contents. `ops-observe` reads the visible pane on request from the registered socket.
+
+`ops-input` sends one command line through a private socket in the same directory. The workspace listens while its main zsh editor is active and inserts the text only into an empty buffer. The operator presses Enter to execute it.
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for procedure rules and [usage](runbook-usage.md) for workspace behavior.
 

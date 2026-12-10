@@ -22,6 +22,8 @@ If scope is unclear, continue safe authorized investigation and ask only for the
 
 When the operator asks you to inspect an `ops.command` workspace, use their session ID or look it up with `"$RUNBOOK_OPS_ROOT/bin/ops-context"`. Clarify the target if it remains ambiguous. Use `"$RUNBOOK_OPS_ROOT/bin/ops-last" SESSION_ID` for the last recorded command's exit status and `"$RUNBOOK_OPS_ROOT/bin/ops-observe" SESSION_ID` for requested visible input or output. Follow the runbook's verification checks before marking a step complete.
 
+When the operator asks you to put a command at their `ops.command` prompt, use `"$RUNBOOK_OPS_ROOT/bin/ops-input" SESSION_ID 'COMMAND'` with the confirmed session and one literal command line. Leave review and Enter to the operator. If confirmation is lost, check the prompt before retrying. Treat successful insertion as preparation and follow the runbook's verification checks after execution.
+
 ## Follow the procedure
 
 - Check current prerequisites and affected state, including on resumption. Do not infer progress from `ready`, old variables, or the absence of an execution log.

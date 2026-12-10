@@ -28,6 +28,7 @@ function launch_workspace() (
       tmux -S "$socket_path" kill-server 2>/dev/null
       rm -f -- "$socket_path"
     fi
+    rm -f -- "$socket_dir/prompt"
     rmdir -- "$socket_dir"
   ' EXIT
   trap 'exit 129' HUP

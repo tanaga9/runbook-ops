@@ -52,6 +52,16 @@ Pane snapshots omit scrollback. If a session or pane is unavailable, share the r
 
 Session files are private to the local user under `${XDG_STATE_HOME:-$HOME/.local/state}/runbook-ops/sessions`. Session metadata contains no shell command text or pane output. `tmux_backed` indicates that the workspace registered a pane. `process_live: true` means the recorded PID, start time, and TTY still match. `false` means the process is gone or the identity changed, and `null` means verification was unavailable. A matching process can have replaced its shell. Run `ops-leave` before replacing the shell with `exec` to clear the session record.
 
+### Prepare a command from another shell
+
+Give Codex the workspace's session ID and ask it to prepare a command at your prompt. From a separate shell, use the same checkout and session registry as the workspace:
+
+```zsh
+"$RUNBOOK_OPS_ROOT/bin/ops-input" SESSION_ID 'git status --short'
+```
+
+`ops-input` inserts one printable line at an idle, empty main prompt. Review or edit it, then press Enter to run it or Ctrl+C to clear it. The request is rejected if a command is running, the prompt contains text, or keys are waiting to be processed. If insertion could not be confirmed, check the prompt before retrying. Reopen workspaces that were started before `ops-input` was added.
+
 ## Resource paths
 
 Export `RUNBOOK_OPS_ROOT` as the absolute runbook-ops checkout path in `~/.zshrc`. Sourcing its `shell/ops.zsh` also establishes the root from the sourced file, rejecting a conflicting value. No project-root variable is required.
