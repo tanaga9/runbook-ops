@@ -13,7 +13,7 @@ Read the [shared policy](../../references/runbook-policy.md). Keep domain logic 
 4. Apply lessons directly to prerequisites, commands, decision criteria, and recovery. Keep usage dates, execution results, and logs out of the document. Preserve valid rationale and concurrent edits.
 5. Review the decisions, delegation, and authoring checks below. Mark `ready` when the procedure is sufficiently specified for its intended use. Disclose untested parts in the conversation. Readiness is not evidence of past success or permission to execute.
 
-Return the path, material improvements, remaining uncertainty, and next useful action. Do not require a complete questionnaire or add infrastructure for hypothetical reuse.
+Return the path, material improvements, remaining uncertainty, and next useful action. If editing is blocked, report the proposed change without creating a replacement elsewhere. Do not require a complete questionnaire or add infrastructure for hypothetical reuse.
 
 ## Review decisions and delegation
 
@@ -23,7 +23,7 @@ Review consequential choices where they occur, including changes suggested by ex
 - What does the operator need to see? If evidence is missing, contradictory, or stale after a handoff, specify when to recheck, ask, defer, or stop and where to resume.
 - How can the next operator verify that the intended result occurred and recover from partial completion?
 
-Walk through a matching case and a nearby exception without relying on the original conversation. Check whether a narrower request still stops at its limit. Report which decisions the evidence supports, which remain human-led, and what is untested. A clear handoff to a human can be ready. Keep essential gaps in the draft until the procedure covers them.
+Walk through a matching case and a nearby exception using the runbook alone. Flag any decision that depends on a rule found only in a sample prompt or the original conversation. Keep one-time inputs and delegation limits in the request. Check whether a narrower request still stops at its limit. Report which decisions the evidence supports, which remain human-led, and what is untested. A clear handoff to a human can be ready. Keep essential gaps in the draft until the procedure covers them.
 
 Treat one-off choices and tentative explanations as leads. Preserve a reusable rule only where the evidence supports it, including its exceptions. A successful trial alone cannot expand future authorization.
 

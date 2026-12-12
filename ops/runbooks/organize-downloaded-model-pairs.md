@@ -18,7 +18,7 @@ Organize recent top-level model downloads with their matching HTML and available
 | Existing files | Never overwrite a destination; only the reviewed matching JSON `name` value may be updated |
 | Unavailable JSON | Report it separately from a successful move; retry later |
 
-AI agents: Use the `run-runbook` skill when working on this runbook.
+For requested guidance or execution, use the [run-runbook Skill](../../plugins/runbook-ops/skills/run-runbook/SKILL.md). You can also follow the steps yourself.
 
 ## Case tools and visible responsibilities
 
@@ -37,7 +37,7 @@ The HTML reader does not evaluate CSS or JavaScript and may split visible text. 
 
 ## Inputs
 
-Set `RUNBOOK_OPS_ROOT` to the absolute runbook-ops checkout path and pass it explicitly to command environments. Set the shell variable `pair_root` to the absolute category directory for this run before running the input check. Agents take that directory from the launch prompt or ask the operator. The source is `$HOME/Downloads`. Commands work from any directory.
+Set `RUNBOOK_OPS_ROOT` to the absolute runbook-ops checkout path and pass it explicitly to command environments. Set the shell variable `pair_root` to the absolute category directory supplied by the operator before running the input check. If the operator has not supplied a path, request it in interactive use or report the missing input and stop in non-interactive use. The source is `$HOME/Downloads`. Commands work from any directory.
 
 If the supplied root is missing from a mounted volume, check whether the intended disk or share is mounted at another path. On macOS, inspect suffixed mounts such as `-1` and compare their sources using `mount`. Ask the operator to identify the source if it is unclear. Record the confirmed source and path, set `pair_root` to that path, and repeat the check. Stop if the supplied path exists but is invalid, linked, or inaccessible.
 
@@ -413,7 +413,7 @@ A recognizable JSON name can still be a **problem** in the selected category whe
 | uncertain | any | Defer the pair without changing or moving files |
 | any | uncertain | Defer the pair without changing or moving files |
 
-Equal names need no reconciliation or quality decision. With unavailable JSON, keep the actual filename. **Agents:** assign `pair_json_name_quality` and `pair_local_name_quality` in this session and explain the decision. **Human operators:** enter each quality after reviewing the evidence. Run the following only after the inspection block succeeded; on `DEFER`, follow [Defer this pair](#defer-this-pair).
+Equal names need no reconciliation or quality decision. With unavailable JSON, keep the actual filename. **Agents:** when delegated, assign `pair_json_name_quality` and `pair_local_name_quality` in this session and explain the decision. **Human operators:** enter each quality after reviewing the evidence. Run the following only after the inspection block succeeded; on `DEFER`, follow [Defer this pair](#defer-this-pair).
 
 ```zsh
 if [[ "$pair_json_state" == ready && -n "$pair_name_report" ]]; then
@@ -512,7 +512,7 @@ fi
 
 Label comparison ignores case and punctuation, but does not resolve aliases. Changed HTML markup may require extraction adjustments.
 
-**Agents:** assess the evidence in the current session; recommend an existing category, a new one, or deferral. Do not launch another Codex.
+**Agents:** assess the evidence in the current session. Prefer a justified existing category from `available_categories`. If none fits, propose a single new directory name when supported or defer. When the operator delegates the choice, apply it within the agreed scope. Creating a directory requires authorization for that action.
 
 For routine agent runs, use the existing `pair_category_report` and name report instead of printing the full HTML text or JSON again. Inspect more of the saved evidence when the summary omits information needed for a decision, names differ, or labels conflict. Show the selected category and rationale, including uncertainty; retain full details for errors and deferrals. Do not truncate evidence needed for review or change the saved JSON.
 

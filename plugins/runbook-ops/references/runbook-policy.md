@@ -11,6 +11,7 @@ Use only `status: draft` or `status: ready` in YAML Front Matter, followed by on
 - Keep references only where they help perform or understand the work. Never include secrets.
 - Omit Outcome sections, usage dates, logs, transcripts, and per-run progress. Keep actual results and pending work in the conversation unless a separate log is requested.
 - Link to shared usage conventions where needed. In a draft, name the unresolved decision or trial that would clarify it. Include a cue to invoke `run-runbook` only in a ready procedure.
+- Make the procedure usable directly by an operator or an agent. Keep case inputs, decision rules, safeguards, recovery, and completion criteria in the runbook. An optional prompt can supply values and delegate choices for a particular run. A reader should never need the prompt to reconstruct a rule.
 - Use plain English, short sentences, bullets for parallel points, and compact tables for conditions or comparisons. Before each code block, state its purpose and make the expected result and next action easy to find.
 
 ## Keep case logic visible
@@ -88,12 +89,10 @@ Merged code must stop dependent operations on failure, clear stale state, clean 
 
 ## Scope and environment
 
-Resolve bundled resources from the explicitly supplied absolute `RUNBOOK_OPS_ROOT`, passing it to execution environments. Resolve relative runbook paths only from a reliably identified target project; otherwise request an absolute path. Never use an incidental shell working directory as a fallback. Keep external work locations in case inputs and state platform/tool requirements.
+Use the supplied absolute `RUNBOOK_OPS_ROOT` for bundled resources and pass it explicitly to command environments. Keep external work locations in case inputs and state platform/tool requirements.
+
+Use absolute runbook paths directly. Resolve relative paths supplied in a request from the target project identified by the operator or the Codex project context. Never infer the project from an incidental working directory. If the project is unclear, ask for an absolute path or report the missing information in non-interactive use. Resolve document links relative to the file containing them. No additional project-root variable is needed.
 
 Follow the execution project's applicable instructions. Honor separate source, target, and runbook locations, verify available access, and mark unresolved references as unconfirmed.
 
-Use `explore-runbook` to investigate an open question with a bounded trial, `develop-runbook` to write or review the procedure, and `run-runbook` to guide or execute a ready procedure. A trial can use a draft as context. Only the actions covered by the current request are authorized.
-
-A request for full execution delegates documented operations and decisions within the user's limits and existing access controls. Choices reserved for the operator stay with them. Inspection or guidance requests have narrower scope. The current request determines authority, even for a familiar or `ready` procedure.
-
-Agents use the current session rather than recursively launching Codex. Reconcile concurrent edits, preserve useful rationale, and improve the same procedure with lessons learned; execution alone does not change its status. If editing is blocked, report the proposed change rather than create a replacement elsewhere.
+The current request determines authority. Preserve operator decisions and existing access controls. When writing a step that uses an optional AI recommendation, distinguish the human invocation from the equivalent judgment an agent can make in its current session.

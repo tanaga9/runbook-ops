@@ -8,7 +8,7 @@
 | `workspaces/` | Shell function bodies for the selected workspace |
 | `bin/` | Session context, the last command result, pane snapshots, and prompt input |
 | `plugins/runbook-ops/` | Skills and policy for writing and following readable procedures |
-| `ops/prompts/` | Launch instructions, independent of individual runbook procedures |
+| `ops/prompts/` | Optional examples of requests for chat or CLI use |
 | `ops/inbox/` | Optional task briefs and execution improvement proposals for review |
 | `ops/runbooks/` | Case-specific goals, inputs, choices, operations, and verification |
 | `src/` | Small, domain-independent utilities; no case decisions or workflow execution |
@@ -17,9 +17,21 @@
 
 The three Skills serve different purposes. `explore-runbook` tests an uncertain assumption with the operator. `develop-runbook` turns supported findings into a readable procedure and reviews delegation. `run-runbook` guides or executes a ready procedure, reports results, and records improvement proposals. A separate authoring session reviews those proposals before editing.
 
-Launch prompts express the operator's intent and select a Skill. The shell provides optional workspace support. Model selection belongs to Codex invocation. `RUNBOOK_OPS_ROOT` identifies the shared checkout independently of the target project and shell working directory.
+## Where instructions belong
 
-Runbooks own task-specific selection, decisions, operations, and verification. A step records the evidence for a choice and the conditions that call for human judgment. The operator's request determines which of those decisions and actions are delegated on this run. In the human-led workspace, helpers prepare editable commands and the operator executes them. In AI-led execution, the agent follows the same decision criteria and verification steps within the delegated scope. See [how a runbook grows](concept.md).
+An operator can follow the runbook directly or ask an agent for help in their own words. No sample file is required. When changing a rule, update the place that owns it.
+
+| Question | Where to put the answer |
+| --- | --- |
+| What do I want this time, with which inputs and limits? | The current request. A reusable example may name the Skill, runbook, and typical delegation. |
+| How should the agent guide, execute, pause, or hand work back? | The relevant Skill. Shared writing conventions and resource paths live in the [policy](../plugins/runbook-ops/references/runbook-policy.md). |
+| What evidence justifies this decision, what changes, and how do we verify or recover? | The case runbook, next to the affected step. |
+
+For example, a request can delegate a single item. The Skill stops at that limit even during recovery. The runbook defines how to identify and verify an item. Changing the matching rule should require no edits to sample requests.
+
+The shell provides optional workspace support. Model selection belongs to Codex invocation. `RUNBOOK_OPS_ROOT` identifies the shared checkout independently of the target project and shell working directory.
+
+In a human-led workspace, helpers prepare editable commands and the operator executes them. In AI-led execution, the agent follows the same decision criteria and verification steps within the delegated scope. See [how a runbook grows](concept.md).
 
 ## Shared terminal responsibilities
 

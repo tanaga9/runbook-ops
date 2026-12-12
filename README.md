@@ -4,6 +4,12 @@ runbook-ops helps people and AI work out a procedure together and decide which p
 
 A readable Markdown runbook gives the next operator the reasons behind a choice, the evidence to check, and the conditions for bringing a decision back to you. The terminal workspace supports hands-on work, and Codex can follow the same runbook for delegated steps. See [how a runbook grows](docs/concept.md).
 
+## Choose how to start
+
+- **Work on your own.** Open the runbook, check its inputs, and follow the steps in your terminal.
+- **Work with an agent.** [Ask directly](#use-the-skills) for guidance or delegate a specific action. You can change who leads during the run.
+- **Repeat a CLI invocation.** [Optional examples](#start-codex-for-a-runbook) show how to supply the same request and different inputs on later runs.
+
 ## Enter the workspace
 
 To use this checkout from any directory, define its absolute path in `~/.zshrc` (replace the example), then open a new terminal:
@@ -56,6 +62,8 @@ Individual runbooks declare additional tools. No package installation, CLI regis
 
 ## Use the Skills
 
+Describe the outcome in your own words. For an existing procedure, give its path, the inputs for this run, and any limits. With the plugin installed, you can name the Skill directly. With a checkout, point Codex to the linked `SKILL.md` and supply the absolute `RUNBOOK_OPS_ROOT`. You can start without a prompt file or a shared terminal.
+
 | What you want to do | Skill | Example request |
 | --- | --- | --- |
 | Try an uncertain step together | [explore-runbook](plugins/runbook-ops/skills/explore-runbook/SKILL.md) | “Compare two ways to filter this sample. Show me where they disagree.” |
@@ -72,62 +80,40 @@ Keep one procedure per case under the project's `ops/runbooks/`; `ops/inbox/` is
 
 ## Start Codex for a runbook
 
-Run from any directory with `RUNBOOK_OPS_ROOT` set. Workspace activation is optional. Choose what Codex may do separately from whether it can ask questions during the run.
+The files in `ops/prompts/` are optional examples for repeated use. Each works with the absolute `RUNBOOK_OPS_ROOT` and the relevant inputs. You can also state the same request directly.
 
 ### Explore, guide, or stop at a limit
 
-Choose one of the following commands. Set `--cd` to the target project if it differs from this checkout. Adapt the request and include the case inputs it needs.
+| Example | What to supply |
+| --- | --- |
+| [Explore](ops/prompts/explore-runbook.md) | Goal, question, and allowed trial |
+| [Guide](ops/prompts/guide-runbook.md) | Runbook, inputs, and what you will do yourself |
+| [Stop at a limit](ops/prompts/run-until.md) | Runbook, inputs, permitted actions, and stopping point |
 
-**Explore together** with [explore-runbook.md](ops/prompts/explore-runbook.md). A goal is enough to start. Findings stay in the conversation for review.
-
-```zsh
-runbook_instructions=$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/ops/prompts/explore-runbook.md") &&
-  codex -m "$(cat -- "$RUNBOOK_OPS_ROOT/codex-model.txt")" --cd "$RUNBOOK_OPS_ROOT" \
-    "$runbook_instructions
-RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
-Mode: interactive.
-Request: Use a small in-memory sample of open, closed, and unknown statuses. Help me decide which items need review. Leave files untouched."
-```
-
-For the next two examples, set `runbook_file` to the absolute path of a ready runbook.
-
-**Human-led guidance** uses [guide-runbook.md](ops/prompts/guide-runbook.md).
+For example, launch guidance directly from a checkout. Set `runbook_file` to an absolute path and add the case inputs to your request. Set `--cd` to the target project if it differs from the checkout.
 
 ```zsh
-runbook_instructions=$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/ops/prompts/guide-runbook.md") &&
-  codex -m "$(cat -- "$RUNBOOK_OPS_ROOT/codex-model.txt")" --cd "$RUNBOOK_OPS_ROOT" \
-    "$runbook_instructions
+codex -m "$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/codex-model.txt")" --cd "$RUNBOOK_OPS_ROOT" \
+  "Read and follow $RUNBOOK_OPS_ROOT/plugins/runbook-ops/skills/run-runbook/SKILL.md
 RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
-Mode: interactive.
 Runbook: ${runbook_file:?Set runbook_file}
-Request: I will run each command and share the results."
-```
-
-**Limited execution** uses [run-until.md](ops/prompts/run-until.md). Name the allowed actions and where to stop.
-
-```zsh
-runbook_instructions=$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/ops/prompts/run-until.md") &&
-  codex -m "$(cat -- "$RUNBOOK_OPS_ROOT/codex-model.txt")" --cd "$RUNBOOK_OPS_ROOT" \
-    "$runbook_instructions
-RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
-Mode: interactive.
-Runbook: ${runbook_file:?Set runbook_file}
-Request: Perform only read-only input checks. Stop before any download, write, or change."
+Guide me through the first step. I will run the commands and share the results."
 ```
 
 ### Full execution
 
-Both examples below delegate the model-pair procedure through completion within its documented criteria. The operator retains any decisions reserved for them.
+Both examples delegate the same model-pair procedure. The interactive example states the request directly. The non-interactive example reuses the [full execution sample](ops/prompts/run-runbook.md). The mode determines whether the agent can ask questions during the run. The operator retains any decisions reserved for them.
+
+For a shortcut in chat, the [model-pair example](ops/prompts/organize-downloaded-model-pairs.md) already names the runbook and requests interactive execution. Supply the checkout and category paths.
 
 - **Model-pair inputs:** Set the shell variable `pair_root` to the absolute category directory for this run. Both examples use it for sandbox access and pass the path in the launch prompt. See the [runbook inputs](ops/runbooks/organize-downloaded-model-pairs.md#inputs).
-- **Instructions:** [ops/prompts/run-runbook.md](ops/prompts/run-runbook.md) supplies the shared execution prompt. The commands below append the mode and target runbook; file contents are read as text, not shell code.
 - **Model:** edit [codex-model.txt](codex-model.txt), containing one model name without quotes or comments. It also applies to the runbook's optional Codex recommendation.
 - **Paths:** `--cd` selects the target Codex project; these bundled examples use `RUNBOOK_OPS_ROOT`. For another case, change `--cd`, the runbook path, and each `--add-dir` as needed. Keep `RUNBOOK_OPS_ROOT` pointing to the shared tools checkout. Relative runbook paths resolve from the identified target project, not the launch directory.
 - **Permissions:** these examples enable automatic approval review and network access for API retrieval. Adjust them for the case; see the official [Codex configuration reference](https://developers.openai.com/codex/config-reference).
 
 #### Interactive execution
 
-Start here: execute the runbook and resolve operational questions through conversation. The execution model writes improvement proposals instead of changing the procedure:
+Run the procedure and resolve operational questions in conversation.
 
 ```zsh
 codex -m "$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/codex-model.txt")" \
@@ -137,31 +123,33 @@ codex -m "$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/codex-model.txt")"
   --approve-for-me \
   --add-dir "$HOME/Downloads" \
   --add-dir "${pair_root:?Set pair_root to the absolute category directory}" \
-  "$(cat -- "$RUNBOOK_OPS_ROOT/ops/prompts/run-runbook.md")
+  "Read and follow $RUNBOOK_OPS_ROOT/plugins/runbook-ops/skills/run-runbook/SKILL.md
 RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
 Category directory: $pair_root
 Mode: interactive.
-Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md."
+Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md
+Execute this runbook through completion and verify the results."
 ```
 
 #### Non-interactive execution
 
-Once the procedure is stable, use `codex exec` to execute and report results. It can also save improvement proposals without waiting for a conversation:
+Use `codex exec` when the procedure can run without a conversation.
 
 ```zsh
+runbook_request=$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/ops/prompts/run-runbook.md") &&
 codex exec --ephemeral \
-  -m "$(cat -- "${RUNBOOK_OPS_ROOT:?Set RUNBOOK_OPS_ROOT}/codex-model.txt")" \
+  -m "$(cat -- "$RUNBOOK_OPS_ROOT/codex-model.txt")" \
   --cd "$RUNBOOK_OPS_ROOT" \
   -c 'model_reasoning_effort="medium"' \
   -c 'sandbox_workspace_write.network_access=true' \
   --approve-for-me \
   --add-dir "$HOME/Downloads" \
   --add-dir "${pair_root:?Set pair_root to the absolute category directory}" \
-  "$(cat -- "$RUNBOOK_OPS_ROOT/ops/prompts/run-runbook.md")
+  "$runbook_request
 RUNBOOK_OPS_ROOT: $RUNBOOK_OPS_ROOT
 Category directory: $pair_root
 Mode: non-interactive.
-Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md."
+Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md"
 ```
 
 ### Review and improve separately

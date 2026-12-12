@@ -85,7 +85,7 @@ Give Codex the workspace's session ID and ask it to prepare a command at your pr
 
 Export `RUNBOOK_OPS_ROOT` as the absolute runbook-ops checkout path in `~/.zshrc`. Sourcing its `shell/ops.zsh` also establishes the root from the sourced file, rejecting a conflicting value. No project-root variable is required.
 
-GUI-launched agents may not inherit `.zshrc`; supply the root in their prompt and explicitly pass it to command environments. The README launch examples do this. Use this root for bundled tools, Skills, prompts, and model selection; keep case data paths separate. Relative runbook paths require a reliably identified Codex project, not a guessed working directory. Ask for an absolute path if unavailable, and clarify the proposal destination if the target project is ambiguous.
+GUI-launched agents may not inherit `.zshrc`. Supply the checkout path in the request and explicitly pass it to command environments. Use this root for bundled tools, Skills, examples, and model selection. See [scope and environment](../plugins/runbook-ops/references/runbook-policy.md#scope-and-environment) for resolving paths across projects.
 
 ## Execution
 
@@ -115,7 +115,9 @@ Check the entire block against the requested scope first. If it crosses the stop
 
 ## AI assistance
 
-See the [README](../README.md#use-the-skills) for Skill selection and CLI examples. Start `explore-runbook` with a goal or a specific uncertainty. Use `develop-runbook` to turn findings into a procedure or review delegation. For a ready runbook, choose guidance, a stopping point, or execution through completion. Supply the case inputs and any limits. The agent resolves its own environment independently of the operator's shell variables.
+Ask directly for help at the step where you need it. For example, “I ran the first check. Interpret this result and show me the next command. I'll run it.” Include the runbook path, inputs, and any limits. To change who leads, say what you are handing over and where the agent should stop. No prompt file or session restart is needed.
+
+See the [README](../README.md#use-the-skills) for Skill selection and [optional CLI examples](../README.md#start-codex-for-a-runbook). The agent resolves its own environment independently of the operator's shell variables.
 
 Execution uses `run-runbook` and may save improvement proposals in `ops/inbox/`; it does not edit the procedure or supporting files. A separate `develop-runbook` session reviews proposals and implements warranted changes. Unresolved decisions and failures stop execution unless the procedure provides a defer/skip branch. Required filesystem and network permissions must be available.
 
