@@ -22,11 +22,11 @@ If scope is unclear, continue safe authorized investigation and ask only for the
 
 ## Hand off work during a run
 
-Apply the operator's latest instructions to the affected decision, action, or verification, even within a Step. Keep other limits in force. A request to prepare a command leaves execution to the operator. If asked only to verify a change, check its effects without repeating it.
+Apply the operator's latest instructions to the affected decision, action, or verification, even within a Step. An answer resolves the pending choice and preserves the existing scope unless the operator explicitly changes it. A request to prepare a command leaves execution to the operator. If asked only to verify a change, check its effects without repeating it.
 
-- When the operator takes over or a choice requires their judgment, pause dependent work. Briefly share the goal and target, verified results, pending or uncertain actions, and who will do what next. Give the evidence and recommendation needed for the remaining choice. Keep this context in the conversation.
-- Follow applicable defer or skip branches. If human input is still required, ask for the missing choice in interactive use or report the unresolved decision and resumption point in non-interactive use.
-- When work returns to you, apply the operator's answer to the pending choice. Recheck the actual target, any effects of manual work, and prerequisites that could have changed. Resume at the first unfinished action within scope. If the outcome is uncertain, investigate before retrying.
+- When the operator takes over or a choice requires their judgment, pause the affected action and dependent work. In the conversation, identify the goal, target, verified results, and who acts next. Flag any operation already started or command still waiting at the prompt so the same action is performed only once.
+- Follow the runbook's defer or skip branch when its conditions apply. If the operator must decide or the documented criteria leave a choice unresolved, give the evidence and recommendation. Ask for the missing choice in interactive use. In non-interactive use, stop dependent work and report the unresolved choice and where to resume.
+- When work returns to you, check the actual target, effects of manual or pending work, and current prerequisites **before** applying an answer. If the target or evidence behind the choice changed, repeat the relevant check and resolve the choice again under the runbook's criteria. Resume at the first unfinished action within scope. Investigate uncertain outcomes before retrying.
 
 When the operator asks you to inspect an `ops.command` workspace, use their session ID or look it up with `"$RUNBOOK_OPS_ROOT/bin/ops-context"`. Clarify the target if it remains ambiguous. Use `"$RUNBOOK_OPS_ROOT/bin/ops-last" SESSION_ID` for the last recorded command's exit status and `"$RUNBOOK_OPS_ROOT/bin/ops-observe" SESSION_ID` for requested visible input or output. Follow the runbook's verification checks before marking a step complete.
 
@@ -52,7 +52,7 @@ Report completed and verified actions, skipped/deferred work, failures, and the 
 
 In interactive and non-interactive execution, save actionable procedural issues and reusable lessons from operator intervention to the target project's `ops/inbox/` (beside `ops/runbooks/`). This is the only procedure-maintenance write allowed by this Skill. Stop dependent work if continuation requires a procedural fix. Use an existing defer or recovery branch when applicable.
 
-Even after a successful run, consider whether an operator's correction or explanation revealed a missing criterion, a repeatable check, or a reason to retain human judgment. Leave routine confirmations and one-time preferences in the conversation. Treat a possible rule as a proposal for review. A single answer applies only to the choice it resolves unless the operator explicitly gives it wider scope.
+Even after a successful run, consider whether an operator's correction or explanation revealed a missing criterion, a repeatable check, or a reason to retain human judgment. Leave routine confirmations and one-time preferences in the conversation. Treat a possible rule as a proposal for review.
 
 - Write a concise English Markdown proposal named `<runbook-stem>-improvement-proposal.md`. If it exists, use a numbered suffix; do not overwrite earlier proposals. Create the inbox when permitted. If writes are unavailable or the request is read-only, include the proposal in the final response instead.
 - Include the affected runbook and Step, observed behavior versus expected behavior, minimal relevant evidence, verified current state and remaining work, suggested changes, and acceptance checks. Distinguish execution mistakes from procedure defects and observations from hypotheses. Omit secrets and full transcripts.

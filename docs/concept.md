@@ -18,7 +18,7 @@ A procedure can be mature and remain largely human-led. For example, AI might ga
 
 Consider a recurring task that produces a list for someone to act on. On the first run, the operator reviews the list and notices that closed items are irrelevant. AI can help establish which field identifies a closed item. Once the criterion holds across different examples, the runbook can say how to filter the list and how to check the result. On a later run, the operator can delegate both operations. If the source introduces an unfamiliar status, AI can show the affected items and return that classification decision to the operator.
 
-At the point where a choice matters, write down the evidence that supports it, how to tell whether the action worked, and what to do if the evidence is missing or contradictory. The operator can then delegate that part under the current request. When the goal, inputs, or consequences change, revisit the affected choice together. Other steps can continue under their established criteria wherever they are independent.
+The runbook explains what evidence supports a choice, how to verify the result, and when to involve the operator. The request sets the scope for this run. For example, AI can prepare the list, the operator can edit it, and AI can then verify the result. If the goal, source data, or consequences change, revisit the affected decisions together. Other parts of the procedure may still be familiar enough to delegate.
 
 ## What carries forward
 

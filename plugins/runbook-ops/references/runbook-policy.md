@@ -36,7 +36,7 @@ Describe each consequential choice beside the action it affects. Use a sentence 
 - Identify decisions the operator retains and what to show them. Explain when missing or conflicting evidence calls for a human choice, deferral, or a stop. Give the point to resume and any checks to repeat.
 - Distinguish choosing a target from permission to act on it. A menu can implement a documented rule or collect a judgment reserved for the operator. Say which applies when the distinction affects execution.
 
-For example, “Select the single match for the requested ID. If several records match, show their owners and dates for the operator to choose. Defer if none match. Recheck the chosen record's ID and owner before proceeding.”
+For example, “If exactly one record matches the requested name, select its ID. If several match, show their IDs and owners and let the operator choose an ID. Defer if none match. Before acting, look up the chosen ID again. If the record disappeared or its name or owner changed, stop and ask the operator to review the updated matches.”
 
 ## Check / Act / Verify
 
