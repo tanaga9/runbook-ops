@@ -142,6 +142,8 @@ Read the JSON fields `session_id`, `command_id`, `state` and `exit_code`. Submis
 | `cancelled` | The editor cancelled the request before execution. Check the prompt and coordinate with the operator. |
 | `unknown` or missing confirmation | If the shell exits after accepting a command, the client can return its ID with a null exit code. Inspect the target before considering another submission. The operation may have completed. |
 
+`finished` means the shell returned. For example, a command can itself exit with 124. If `state` is `finished` and `exit_code` is 124, the command has ended. Only `running` calls for polling a pending command. Check the [reported outcome](#when-a-check-fails) before advancing.
+
 The `output` field combines stdout and stderr as UTF-8 text, replacing invalid bytes. Check `truncated` before relying on it. The private session directory keeps the first 64 KiB per command for the 16 most recent results until normal workspace exit. If capture is unavailable, `output` is null and `truncated` is true. Avoid secrets in commands and output. Use the command ID to check a specific result even after someone runs another command.
 
 ## Resource paths
@@ -162,10 +164,23 @@ Follow the documented Steps. Headings may name the action directly or use Check 
 - **Check:** inspect state and collect evidence. Downloads and evidence files may be saved here when their effects are stated.
 - **Act:** perform the needed operation after reviewing targets and scope.
 - **Verify:** observe the actual result, using bounded read-only retries for delayed completion.
-- `READY` describes a particular check; it is not blanket approval. Stop on `STOP`; follow the stated branch on `DEFER` or `UNAVAILABLE`.
+- `READY` describes a particular check. Stay within the agreed scope.
 - Keep recovery and optional actions separate from the normal path. After interruption or a wrapper error, inspect actual results before retrying; the operation may already have completed.
 
 Treat command output as data. Never automatically evaluate it as shell code. Agents perform operational changes only within explicit authorization. Keep full metadata available for investigation.
+
+### When a check fails
+
+Compare the procedure's result, the exit status when available, and what actually changed. This applies in your terminal and through `ops-exec`.
+
+| What you observe | What to do |
+| --- | --- |
+| The check reports `STOP` but exits zero | Hold dependent work. A later print or cleanup may have hidden the failure. |
+| A success message followed by an unexplained nonzero exit | Check what completed before retrying. A write may already have succeeded. |
+| A documented `NONE`, `DEFER`, or `UNAVAILABLE` outcome | Confirm the branch conditions and follow its instructions. A failed search cannot establish that nothing matched. |
+| The result is missing or disagrees with the target | Pause dependent work and reconcile the target with a read-only check within scope. |
+
+When handing off, name the step and target, what failed, what changed or remains uncertain, and where to resume. For example, “Step 3 wrote the weekly list but verification found a missing ID. Distribution is on hold. Compare the list with the source before regenerating it.”
 
 ## Running a case script
 
@@ -178,6 +193,19 @@ python3 "${runbook_file:h}/weekly-follow-up/classify.py" "$requests_file"
 ```
 
 Expect a read-only report. Check that every source ID appears exactly once and review unknown statuses before using the list. If the script is missing or its behavior differs from the runbook, pause dependent work and report the discrepancy.
+
+If the step needs to add a diagnostic, use this alternative zsh invocation in place of the command above. The anonymous function [returns the failure](../plugins/runbook-ops/references/runbook-policy.md#propagate-failures) to the caller and leaves the shared shell open. This example assumes any nonzero exit from the classifier is a hard failure.
+
+```zsh
+() {
+  local check_rc
+  python3 "${runbook_file:h}/weekly-follow-up/classify.py" "$requests_file" || {
+    check_rc=$?
+    print -u2 -r -- "STOP: classification failed for $requests_file"
+    return "$check_rc"
+  }
+}
+```
 
 ## Long code blocks
 

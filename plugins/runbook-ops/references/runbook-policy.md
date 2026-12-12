@@ -104,9 +104,18 @@ Each block should finish one understandable unit without making the operator man
 | Resolve operation inputs and display their effects | Review targets before a consequential change |
 | Collect evidence and print a concise summary | Optional AI inference and the final choice |
 
-These are examples, not mandatory Steps. Neither one command per block nor one block per workflow is a target. Separate operations when each result needs review before the next.
+These are examples, not mandatory Steps. Neither one command per block nor one block per workflow is a target. Separate operations when each result needs review before the next. Do not automate a decision merely to reduce block count.
 
-Merged code must stop dependent operations on failure, clear stale state, clean up temporary files, and return a meaningful result. Printing `STOP` alone does not enforce a stop. Do not automate a decision merely to reduce block count.
+## Propagate failures
+
+Make a failed prerequisite, operation, or verification visible to both the operator and the caller. Apply these rules to inline blocks, scripts, and the commands that invoke them.
+
+- **Stop dependent work.** Guard the next action in the same block. Clear stale selections and success flags before each attempt. Across blocks, require fresh evidence of success for the current target. A nonzero status alone cannot prevent someone from pasting the next block.
+- **Explain the stop.** Report the failed check, target, and reason. Preserve useful diagnostics on stderr. Identify any partial or uncertain effects and the next safe check before resuming. Keep diagnostics out of values captured for later use.
+- **Return failure.** A hard stop must leave the outer command with a nonzero status. In Python, raise an error or exit nonzero. In interactive zsh, end the failure branch of the final conditional with `false` or return a saved nonzero status from a function. Keep the operator's shell open. For example, `false || printf 'STOP\n'` usually exits zero because the print succeeded.
+- **Check intermediate results.** Branch on a command or assignment before consuming its output. Check required pipeline stages, using locally scoped `pipefail` where appropriate. Save the failing status before printing diagnostics, clean up temporary files, and return the failure afterward.
+
+Document expected alternatives such as `NONE`, `DEFER`, cancellation, or `UNAVAILABLE` and how a caller distinguishes them from errors. Follow only the matching branch. A failed lookup cannot establish an empty result. A fallback may proceed only when its own prerequisites hold.
 
 ## Show useful results and choices
 

@@ -46,7 +46,8 @@ When extracting, replace the inline implementation with a linked, runnable comma
 Use the shared policy's code-block and human-review guidance before handing over a new or edited runbook:
 
 - Can the operator understand target selection, decisions, effects, and verification from the runbook itself, including steps that call scripts?
-- Does each block finish a meaningful unit? Combine mechanical intermediate steps, but preserve user choices and consequential review boundaries. Make merged failures stop dependent work.
+- Does each block finish a meaningful unit? Combine mechanical intermediate steps, but preserve user choices and consequential review boundaries.
+- Does a [failure](../../references/runbook-policy.md#propagate-failures) stop dependent work and reach the outer caller with a visible reason and nonzero status, even after a pipeline, wrapper, or cleanup? Do later blocks reject stale results?
 - Is the normal path executable in order without accidentally entering recovery? Give optional branches clear triggers, skip paths, and return points.
 - Are inputs derived from current state, choices populated automatically, stale state cleared, and success/failure visible without reading shell exit codes?
 - Can the operator choose from a terminal list with the keyboard, copy visible text, and cancel safely? Apply the shared policy's interactive selection guidance.
@@ -58,5 +59,7 @@ Use existing runbooks as examples of writing choices, not templates for required
 ## Validate the change
 
 Apply the [testing policy](../../references/runbook-policy.md#how-much-to-test) to each affected operation. For review alone, recommend checks. When editing, walk through changed decisions, exercise changed blocks and scripts on isolated fixtures, and run relevant existing tests. Compare both versions when extracting a script. Check actual effects, failure paths, and recovery for writes. Do not operate on real targets just to test authoring.
+
+When changing a failure path, trigger that failure in a fixture using the documented invocation. Check the diagnostic and final status at the caller. Verify that dependent actions did not run and that a previous success cannot leak into the next attempt. Test any nearby valid empty or deferred result separately.
 
 Default to temporary examples. When a lasting regression test is warranted and within scope, keep it in the owning project and document how to run it. For a bug fix, show that the example fails before the fix and passes afterward when feasible. Report what you checked and what remains untested in the conversation.

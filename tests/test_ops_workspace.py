@@ -255,6 +255,24 @@ class WorkspaceTest(unittest.TestCase):
         self.command("bin/ops-exec", other, "--status", first["command_id"], expect_error=True)
         self.assertEqual(self.execute(other, "pwd")["output"], f"{self.root}\n")
 
+    def test_exec_preserves_finished_status_independently_of_output(self):
+        sid = self.start()
+        # The successful print masks the failed check. ops-exec reports the shell's status.
+        masked = self.execute(sid, 'false || print -u2 STOP')
+        self.assertEqual(masked["exit_code"], 0)
+        self.assertEqual(masked["output"], "STOP\n")
+
+        # The command itself can return the same code as a client wait timeout.
+        line = (
+            '() { local rc; (exit 124) || { rc=$?; print -u2 STOP; return "$rc"; }; '
+            'print unexpected; }'
+        )
+        failed = self.execute(sid, line, expected=124)
+        self.assertEqual(failed["state"], "finished")
+        self.assertEqual(failed["exit_code"], 124)
+        self.assertEqual(failed["output"], masked["output"])
+        self.assertEqual(self.execute(sid, "--status", failed["command_id"], expected=124), failed)
+
     def test_exec_timeout_status_never_replays_or_queues(self):
         sid = self.start()
         line = "print once >> count; while [[ ! -f release ]]; do sleep 0.05; done; print done"
