@@ -15,13 +15,29 @@ The macOS launcher disables Terminal's session save/restore for its dedicated sh
 
 The bundled Starship profile is used only for this prompt. Existing prompt hooks remain active. Leaving removes the hooks installed by ops. Prompt rendering makes no network requests or file hashes.
 
+## Choose where commands run
+
+Tell Codex where to work and which actions you delegate. You can specify either independently.
+
+| Example request | What happens |
+| --- | --- |
+| “Explain this step. I'll run it.” | Codex guides you in chat. You can use your own terminal. |
+| “Put the check at the prompt in session `SESSION_ID`. I'll run it.” | Codex prepares the line with `ops-input` and leaves Enter to you. |
+| “Run the checks so I can join later. Stop before the update.” | Codex shares the workspace, task and session ID, runs the delegated checks in that shell and leaves it open for **Join**. |
+| “Continue in `SESSION_ID` and verify my change.” | Codex checks the specified session and verifies the target without repeating the change. |
+| “Analyze this file in your own environment.” | Codex uses the supplied inputs independently. No shared session is needed. |
+
+If you leave the choice open, Codex uses its own environment for independent analysis and self-contained scripts. It prefers a shared shell when you expect to take over or later commands depend on the same shell state. For example, an array populated in one Step remains available in the next when both run in the same zsh.
+
+Keep the session ID to resume. Opening **New** creates a different shell. If the original session is unavailable, check what actually changed before deciding how to resume. A new chat also needs the runbook, current request and limits.
+
 ## Human-led workspaces
 
 Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. In the **workspace picker**, use ↑/↓ and Enter to select **New** or **Join**. Joining shares the current shell, including its working directory, variables, running command, and any text waiting at the prompt. Other attached clients stay connected. Drag to select and copy text using the terminal's usual shortcut.
 
 Each **Join** row shows the workspace, attached terminal count or `detached`, age since startup, task title, and session ID. Type part of the title or ID to filter. If you paste a full session ID, the selected row must match it to join or end that session. Use `ops-title "Check monthly totals"` in the workspace to set or change its title. Until then the picker shows the working directory name. A `busy` label means the main prompt is unavailable.
 
-`detached` means zero terminal clients are connected. An agent may still be working in its own environment or preparing a command for this shell. Check the handoff in the conversation before closing a shared workspace. See [shared terminal responsibilities](design.md#shared-terminal-responsibilities).
+`detached` means zero terminal clients are connected. An agent may still be running commands in that shell. Check the handoff in the conversation before closing a shared workspace. See [shared terminal responsibilities](design.md#shared-terminal-responsibilities).
 
 Pass `local`, `aws`, `azure`, or `salesforce` to start a fresh workspace directly in the checkout directory. The same controls apply to sessions started by a person or an agent.
 
@@ -121,7 +137,7 @@ GUI-launched agents may not inherit `.zshrc`. Supply the checkout path in the re
 
 ## Execution
 
-Runme execution is not currently supported. These runbooks assume a persistent interactive zsh session, including shell variables and interactive selection; Runme-specific session setup and block execution have not been adapted or verified. Use the terminal or the `run-runbook` Skill.
+Use the terminal or the `run-runbook` Skill. Some procedures depend on persistent zsh variables or interactive selection. Runme execution is currently unsupported.
 
 Follow the documented Steps. Headings may name the action directly or use Check / Act / Verify, separately or combined. These are review perspectives, not required sections; the responsibilities below still apply.
 

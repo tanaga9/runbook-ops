@@ -73,8 +73,11 @@ Describe the outcome in your own words. For an existing procedure, give its path
 | Operate the terminal yourself | [run-runbook](plugins/runbook-ops/skills/run-runbook/SKILL.md) | “Guide me through this runbook. I'll run the commands.” |
 | Delegate part of the work | run-runbook | “Check the inputs and stop before the first change.” |
 | Delegate the whole procedure | run-runbook | “Run this through completion and verify the results.” |
+| Join a delegated run later | run-runbook | “Run this in one shared workspace. Tell me the session ID so I can join later.” |
 
 Start exploration with a goal, a draft, or a question about an existing step. Guidance and delegated execution use a `ready` runbook. You can hand work back at any point, for example “I made the change. Verify the result only.”
+
+You can [choose where commands run](docs/runbook-usage.md#choose-where-commands-run) or name an existing session. By default, Codex uses its own environment for independent work and keeps one shared shell when you want to join or later steps need the same shell state.
 
 Humans and agents follow the same Steps. Headings describe the work; **Check / Act / Verify** guide the necessary checks, operations, and verification. Commands remain visible in the Markdown.
 

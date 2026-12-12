@@ -54,7 +54,9 @@ The directory is optional. Keep existing layouts when they work. Case scripts be
 
 ## Shared terminal responsibilities
 
-Use the shared terminal (ops-tmux) for joint inspection, interactive work, and handoffs. An agent can start it before anyone connects. Its zsh process has its own working directory, variables, and command history. Commands an agent runs in its own execution environment do not appear in this pane. Pass any inputs needed for a handoff explicitly.
+The operator can choose the execution environment. Otherwise [run-runbook](../plugins/runbook-ops/skills/run-runbook/SKILL.md#choose-the-execution-environment) selects it from the need for a shared view or persistent shell state. An independent script with explicit inputs can run in the agent's own environment. Its commands do not appear in the shared terminal (ops-tmux).
+
+An agent can start a shared shell before anyone connects. The session ID identifies that shell across Steps and handoffs. Its zsh process owns the working directory, variables and history. A second launch creates a separate shell even with the same workspace and title. Within a session, the command ID identifies one `ops-exec` request so another command can run without changing which result the agent checks.
 
 | Signal | What it tells you | What to verify separately |
 | --- | --- | --- |
