@@ -6,6 +6,7 @@ The Markdown runbook explains why a choice makes sense, how to check the result,
 
 ## Choose how to start
 
+- **Try a small example.** [Prepare a weekly follow-up list](ops/runbooks/weekly-follow-up.md) from 12 fictional requests. A local Python script checks the IDs. You decide what to do with one unfamiliar status. Nothing is sent.
 - **Work on your own.** Open the runbook, check its inputs, and follow the steps in your terminal.
 - **Work with an agent.** [Ask directly](#use-the-skills) for guidance or delegate a specific action. You can change who leads during the run.
 - **Repeat a CLI invocation.** [Optional examples](#start-codex-for-a-runbook) show how to supply the same request and different inputs on later runs.

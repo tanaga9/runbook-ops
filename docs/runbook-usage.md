@@ -186,15 +186,17 @@ When handing off, name the step and target, what failed, what changed or remains
 
 A step may call a [script kept with the runbook](design.md#case-scripts). Review its inputs, target, effects, and expected result before running the command. A request to inspect a target stops before an invocation that would also change it.
 
-The following example assumes a project's own weekly follow-up runbook and script. Set `runbook_file` to the absolute path of `weekly-follow-up.md` and `requests_file` to the absolute input path. In zsh, `${runbook_file:h}` gives the directory containing the Markdown file, even when the project lives outside `RUNBOOK_OPS_ROOT`.
+To try the [weekly follow-up runbook](../ops/runbooks/weekly-follow-up.md) from the checkout root, set both paths and run the classifier below. In zsh, `${runbook_file:h}` gives the directory containing the Markdown file, even when the project lives outside `RUNBOOK_OPS_ROOT`.
 
 ```zsh
+runbook_file="$PWD/ops/runbooks/weekly-follow-up.md"
+requests_file="${runbook_file:h}/weekly-follow-up/requests.csv"
 python3 "${runbook_file:h}/weekly-follow-up/classify.py" "$requests_file"
 ```
 
-Expect a read-only report. Check that every source ID appears exactly once and review unknown statuses before using the list. If the script is missing or its behavior differs from the runbook, pause dependent work and report the discrepancy.
+Expect a read-only report. Compare each group with [Step 1](../ops/runbooks/weekly-follow-up.md#step-1-group-the-requests). The sample passes the ID check and reports `HOLD` for `R12`. Follow Step 2 to resolve it. If the script is missing or its behavior differs from the runbook, pause dependent work and report the discrepancy.
 
-If the step needs to add a diagnostic, use this alternative zsh invocation in place of the command above. The anonymous function [returns the failure](../plugins/runbook-ops/references/runbook-policy.md#propagate-failures) to the caller and leaves the shared shell open. This example assumes any nonzero exit from the classifier is a hard failure.
+To add a diagnostic, keep both path assignments above and replace only the `python3` line with this zsh function. It [returns the failure](../plugins/runbook-ops/references/runbook-policy.md#propagate-failures) to the caller and leaves the shared shell open. Any nonzero exit from this classifier is a hard failure.
 
 ```zsh
 () {
@@ -231,6 +233,8 @@ For Codex settings and network restrictions, consult the official [configuration
 ## Share feedback after a run
 
 Even if you worked entirely on your own, tell [develop-runbook](../plugins/runbook-ops/skills/develop-runbook/SKILL.md) what you noticed. Name the runbook if it isn't clear from context. Use your own words and language in chat, or save a note under the target project's `ops/inbox/` and give its path. No template or naming convention is required for your notes. Omit secrets and full transcripts.
+
+Imagine using an earlier version of the weekly procedure before it had a classifier.
 
 > Review the weekly follow-up runbook. I rebuild the same list every week. In Step 3 I couldn't tell whether matching totals were enough. I left out `pending_customer` this time. I'd like help looking into new statuses, but I want to decide when to distribute the list.
 

@@ -39,13 +39,15 @@ For example, an operator can run a check and delegate only the investigation of 
 
 ## Case scripts
 
-Start with a Markdown file. When a particular operation meets the [extraction criteria](../plugins/runbook-ops/references/runbook-policy.md#when-to-extract-a-script), keep its script with the case. The following example keeps existing links to the weekly follow-up runbook valid.
+Start with a Markdown file. When a particular operation meets the [extraction criteria](../plugins/runbook-ops/references/runbook-policy.md#when-to-extract-a-script), keep its script with the case. The [weekly follow-up example](../ops/runbooks/weekly-follow-up.md) keeps a single Markdown entry point.
 
 ```text
 ops/runbooks/
 ├── weekly-follow-up.md
 └── weekly-follow-up/
-    └── classify.py
+    ├── classify.py
+    ├── requests.csv
+    └── tests/test_classify.py
 ```
 
 In this example, the runbook links to `weekly-follow-up/classify.py` and explains the status rules. The script reads a supplied list, groups the IDs, and flags unfamiliar statuses. It makes no changes to the source and sends nothing. The runbook explains when to hold the list for a decision and how to check for missing or duplicated IDs before distribution.
@@ -98,10 +100,16 @@ See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) fo
 Use the [testing policy](../plugins/runbook-ops/references/runbook-policy.md#how-much-to-test) to decide what to exercise and what is worth keeping.
 
 - **Early trials and individual workspace macros.** Use temporary fixtures. Exercise shared helper loading with disposable functions.
-- **Case regressions.** Keep durable tests in the project that owns the runbook. Follow its conventions or put them beside the case script, for example in `ops/runbooks/weekly-follow-up/tests/test_classify.py`. Document how to run them there. Keep real exports, credentials, and run history out of fixtures.
+- **Case regressions.** Keep durable tests in the project that owns the runbook. Follow its conventions or put them beside the case script, as in the [weekly follow-up tests](../ops/runbooks/weekly-follow-up/tests/test_classify.py). Document how to run them there. Keep real exports, credentials, and run history out of fixtures.
 - **Shared infrastructure.** Reserve the runbook-ops root `tests/` for shared `src/` utilities, `ops.command`, `shell/`, and `bin/`. Test shared behavior independently of any particular case.
 
-Run the shared suite and shell syntax checks from the checkout root. Run case tests separately in their owning project. The [workspace tests](../tests/test_ops_workspace.py) use real tmux and fzf clients with a temporary checkout, home, history, and session registry. They require macOS, access to pseudoterminals and `/bin/ps`, and both tools on `PATH`. On other platforms or when either tool is missing, unittest reports the workspace tests as skipped.
+Run case tests separately in their owning project. For the weekly follow-up example, run this from the checkout root.
+
+```zsh
+python3 -B -m unittest discover -s ops/runbooks/weekly-follow-up/tests -v
+```
+
+Run the shared suite and shell syntax checks from the checkout root. The [workspace tests](../tests/test_ops_workspace.py) use real tmux and fzf clients with a temporary checkout, home, history, and session registry. They require macOS, access to pseudoterminals and `/bin/ps`, and both tools on `PATH`. On other platforms or when either tool is missing, unittest reports the workspace tests as skipped.
 
 ```zsh
 python3 -m unittest discover -s tests -v

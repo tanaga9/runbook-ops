@@ -16,7 +16,7 @@ A human or an agent can run the same script. Its availability grants no permissi
 
 ## One task over time
 
-Suppose you prepare a weekly list of requests that need follow-up. You can recognize a useful list, but you are still working out which fields tell you what belongs on it.
+Suppose you prepare a [weekly list of requests that need follow-up](../ops/runbooks/weekly-follow-up.md). You can recognize a useful list, but you are still working out which fields tell you what belongs on it.
 
 | Stage | Human | AI | Script |
 | --- | --- | --- | --- |
