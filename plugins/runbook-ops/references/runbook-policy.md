@@ -19,7 +19,7 @@ Keep target selection, judgment, operation order, effects, and verification unde
 
 - Prefer clear native commands and standard-tool pipelines. Use readable inline Python when shell branching, quoting, or structured data becomes cumbersome.
 - Externalize only necessary bulky mechanics, such as format decoding. Explain the helper's inputs, outputs, responsibility, and limits; it must not hide case decisions or operational changes.
-- Repository tests cover `src/` only. Validate individual runbooks with temporary checks when needed, without adding persistent case-specific tests.
+- Keep regression tests for shared utilities and terminal workspace behavior in `tests/`. Validate individual runbooks and workspace macros with temporary fixtures as needed. See [validation](../../../docs/design.md#validation).
 - Declare case dependencies locally. Do not add domain commands, loaders, registries, compatibility layers, or package structure for a single case.
 - Shared changes must solve an independent workspace or authoring problem. Promote case code only after demonstrated reuse across distinct cases and an explicit request for that shared capability.
 - If the procedure becomes hard to review, split it at meaningful decisions or reduce scope. Do not conceal it in a whole-workflow executor merely to shorten the Markdown. Deliberate extraction into a Skill or script is appropriate after the behavior is validated.

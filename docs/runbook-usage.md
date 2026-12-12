@@ -21,6 +21,8 @@ Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. In the **workspa
 
 Each **Join** row shows the workspace, attached terminal count or `detached`, age since startup, task title, and session ID. Type part of the title or ID to filter. If you paste a full session ID, the selected row must match it to join or end that session. Use `ops-title "Check monthly totals"` in the workspace to set or change its title. Until then the picker shows the working directory name. A `busy` label means the main prompt is unavailable.
 
+`detached` means zero terminal clients are connected. An agent may still be working in its own environment or preparing a command for this shell. Check the handoff in the conversation before closing a shared workspace. See [shared terminal responsibilities](design.md#shared-terminal-responsibilities).
+
 Pass `local`, `aws`, `azure`, or `salesforce` to start a fresh workspace directly in the checkout directory. The same controls apply to sessions started by a person or an agent.
 
 - **Leave and resume later.** Press Ctrl+D at the empty main workspace prompt to return just your terminal to the picker. With text on the line or a program running, Ctrl+D retains its usual meaning. You can also close the terminal window. Even the last client can disconnect. Use **Join** with the same session ID to resume.

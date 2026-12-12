@@ -12,7 +12,7 @@
 | `ops/inbox/` | Optional task briefs and execution improvement proposals for review |
 | `ops/runbooks/` | Case-specific goals, inputs, choices, operations, and verification |
 | `src/` | Small, domain-independent utilities; no case decisions or workflow execution |
-| `tests/` | Automated tests for `src/` utilities only |
+| `tests/` | Regression tests for shared utilities and terminal workspace behavior |
 | `.venv/`, `.state/` | Untracked runtime and history |
 
 The three Skills serve different purposes. `explore-runbook` tests an uncertain assumption with the operator. `develop-runbook` turns supported findings into a readable procedure and reviews delegation. `run-runbook` guides or executes a ready procedure, reports results, and records improvement proposals. A separate authoring session reviews those proposals before editing.
@@ -21,11 +21,27 @@ Launch prompts express the operator's intent and select a Skill. The shell provi
 
 Runbooks own task-specific selection, decisions, operations, and verification. A step records the evidence for a choice and the conditions that call for human judgment. The operator's request determines which of those decisions and actions are delegated on this run. In the human-led workspace, helpers prepare editable commands and the operator executes them. In AI-led execution, the agent follows the same decision criteria and verification steps within the delegated scope. See [how a runbook grows](concept.md).
 
+## Shared terminal responsibilities
+
+Use the shared terminal (ops-tmux) for joint inspection, interactive work, and handoffs. An agent can start it before anyone connects. Its zsh process has its own working directory, variables, and command history. Commands an agent runs in its own execution environment do not appear in this pane. Pass any inputs needed for a handoff explicitly.
+
+| Signal | What it tells you | What to verify separately |
+| --- | --- | --- |
+| `Join`, attached count, or `detached` | Which shell is available and how many terminal clients are connected | Whether an agent is still working or expects to use the session |
+| Successful `ops-input` | One editable line reached the prompt | The operator reviews it and presses Enter to execute it |
+| `ops-last` or `ops-observe` | The last recorded command result or the visible pane | Whether the intended change actually happened |
+
+The runbook defines the decision criteria and verification steps. The operator sets the scope of delegation. The terminal keeps shell state across disconnects. It does not track runbook progress, schedule steps, or grant permission to execute. When resuming, check the target and any pending work before retrying.
+
+## Workspace helpers
+
 An action menu is a workspace helper that uses interactive selection to prepare a command. A workspace can expose multiple action menus, and multiple workspaces can call the same menu implementation. Today, each cloud workspace advertises one short alias for its action menu.
 
 Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. A zsh `preexec` hook compares the active workspace's filenames and contents with the last successful load. Changes trigger the same validation as a manual `ops-reload`. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
 
 For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf --no-mouse` for terminal menus and allow cancellation. Leave mouse dragging and copying to the terminal's own text selection. Reserve typed input for values the operator needs to supply directly.
+
+## Session lifecycle
 
 The launcher starts each workspace in a detached session on a private tmux server. An interactive launch attaches the first client immediately. With `--detach`, the launcher waits for the workspace prompt, matches the private socket to the registered pane, and returns session metadata. The picker checks the registered checkout, socket, and pane identity both when listing and when joining. All clients share the same pane. The server keeps a registered workspace alive between connections and cleans up its sockets when the shell exits.
 
@@ -35,9 +51,11 @@ The tmux config keeps the terminal's normal screen buffer and native mouse selec
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for procedure rules and [usage](runbook-usage.md) for workspace behavior.
 
-`tests/` excludes shell startup and individual runbooks. Check those separately with syntax checks or temporary fixtures when needed; do not add their tests to the repository.
+## Validation
 
-Validation:
+Keep regression tests for shared `src/` utilities, `ops.command`, `shell/`, and `bin/` in `tests/`. Exercise helper loading with disposable functions. Check individual workspace macros and runbooks with temporary fixtures as needed. Keep case-specific tests out of the repository.
+
+Run the full suite and shell syntax checks from the checkout root. The [workspace tests](../tests/test_ops_workspace.py) use real tmux and fzf clients with a temporary checkout, home, history, and session registry. They require macOS, access to pseudoterminals and `/bin/ps`, and both tools on `PATH`. On other platforms or when either tool is missing, unittest reports the workspace tests as skipped.
 
 ```zsh
 python3 -m unittest discover -s tests -v
@@ -45,5 +63,7 @@ for file in ops.command shell/*.zsh shell/startup/.zshenv shell/startup/.zshrc b
   zsh -n "$file" || break
 done
 ```
+
+To run just the workspace tests, use `python3 -m unittest discover -s tests -p test_ops_workspace.py -v`.
 
 Document project-specific conventions and runnable examples. Link to official tool documentation for general settings and behavior; repeat only what is necessary to use this project.
