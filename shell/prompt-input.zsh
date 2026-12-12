@@ -35,7 +35,7 @@ function _ops_prompt_input_receive() {
   setopt localtraps
   trap '' PIPE
   local REPLY client chunk text='' result=invalid
-  local -i received=0 count read_status
+  local -i received=0 count read_status empty=0
   local -F deadline=$(( EPOCHREALTIME + 0.2 ))
   [[ $# == 1 ]] && zsocket -at "$1" || return 0
   client=$REPLY
@@ -43,11 +43,22 @@ function _ops_prompt_input_receive() {
     sysread -i "$client" -s "$((4097 - received))" -t 0.1 -c count chunk
     read_status=$?
     if (( read_status == 5 )); then
-      if [[ -n $text && $text != *[[:cntrl:]]* ]]; then
+      if [[ $CONTEXT == start && $KEYMAP == (main|emacs|viins|vicmd) && -z $BUFFER ]]; then
+        empty=1
+      fi
+      if [[ $text == $'\n' ]]; then
+        # tmux's Ctrl+D query is distinct from printable ops-input requests.
+        if (( empty )); then result=detach; else result=forward; fi
+      elif [[ $text == $'idle\n' ]]; then
+        # The picker can check for pending work without reading the command line.
+        result=busy
+        if (( empty && PENDING == 0 && KEYS_QUEUED_COUNT == 0 && ${#jobstates} == 0 )); then
+          result=idle
+        fi
+      elif [[ -n $text && $text != *[[:cntrl:]]* ]]; then
         result=busy
         # A key such as Enter may have arrived while the socket was being read.
-        if [[ $CONTEXT == start && $KEYMAP == (main|emacs|viins|vicmd) && -z $BUFFER ]] &&
-           (( PENDING == 0 && KEYS_QUEUED_COUNT == 0 )); then
+        if (( empty && PENDING == 0 && KEYS_QUEUED_COUNT == 0 )); then
           BUFFER=$text
           CURSOR=${#BUFFER}
           zle -R

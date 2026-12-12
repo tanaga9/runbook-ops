@@ -17,11 +17,26 @@ The bundled Starship profile is used only for this prompt. Existing prompt hooks
 
 ## Human-led workspaces
 
-Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. Use ↑/↓ and Enter in the **workspace picker**, or pass `local`, `aws`, `azure`, or `salesforce` to open a workspace directly. In `fzf` menus, drag to select text and copy it using the terminal's usual shortcut. Use Esc to cancel a menu.
+Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. In the **workspace picker**, use ↑/↓ and Enter to select **New** or **Join**. Joining shares the current shell, including its working directory, variables, running command, and any text waiting at the prompt. Other attached clients stay connected. Drag to select and copy text using the terminal's usual shortcut.
 
-Each workspace runs in a child zsh. At an empty prompt, Ctrl+D (or the `exit` command) ends that workspace and returns to the workspace picker. Esc or Ctrl+D in the picker exits the launcher. A new selection starts a fresh shell and session in the checkout directory.
+Each **Join** row shows the workspace, attached terminal count or `detached`, age since startup, task title, and session ID. Type part of the title or ID to filter. If you paste a full session ID, the selected row must match it to join or end that session. Use `ops-title "Check monthly totals"` in the workspace to set or change its title. Until then the picker shows the working directory name. A `busy` label means the main prompt is unavailable.
+
+Pass `local`, `aws`, `azure`, or `salesforce` to start a fresh workspace directly in the checkout directory. The same controls apply to sessions started by a person or an agent.
+
+- **Leave and resume later.** Press Ctrl+D at the empty main workspace prompt to return just your terminal to the picker. With text on the line or a program running, Ctrl+D retains its usual meaning. You can also close the terminal window. Even the last client can disconnect. Use **Join** with the same session ID to resume.
+- **Clean up a detached session.** Highlight its **Join** row and press Ctrl+X. Review the session and choose **End session**. Enter defaults to **Cancel**. The picker checks for attached terminals, pending input, and shell jobs before and after confirmation. If the workspace is busy, choose **Join** to review the work first. Ending the shell clears its variables.
+- **End the workspace for everyone.** Run `exit` at the workspace prompt. All connected terminals return to the picker.
+- **Close the picker.** Press Esc or Ctrl+D.
 
 The launcher manages a private tmux pane. Use your normal shell and terminal shortcuts. Sourcing `shell/ops.zsh` directly activates the venv, history, and prompt only. Open `ops.command` for workspace helpers and session registration.
+
+### Start a workspace for someone to join later
+
+An agent can run `"$RUNBOOK_OPS_ROOT/ops.command" --detach aws --title "Check staging identity"` without a terminal or `fzf`. Replace `aws` with any supported workspace, or omit it for Local. The optional title is visible in the picker and session metadata. Each call creates a new session. Read `session_id` from the JSON response and share the workspace and ID. Use the same local user, checkout, and session registry as the operator. The startup environment must allow the workspace shell to access the project, history, and session registry.
+
+Open `ops.command` and choose **Join** for the matching ID. Reopen the picker if the session started after the list appeared. Running `ops-leave` unregisters the shell and removes it from the picker. An unregistered shell closes when its last terminal disconnects.
+
+### Prepare commands in a workspace
 
 An **action menu** is a workspace command that prepares an editable shell command from your selections. Press Enter at the shell prompt to execute the prepared command.
 
@@ -36,11 +51,13 @@ Open an action menu without arguments. The cloud action menus list targets from 
 
 Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or your shell's line-clearing binding, or press Enter to run it. If preparation fails, stop before the dependent operation. Check the real target state before retrying an interrupted operation.
 
-After editing functions, run `ops-reload` to reload only the current workspace's helpers in the same shell and session. A failed load keeps the current functions. Reload clears any command waiting to be inserted at the next prompt. To start a fresh session, exit the child shell and choose the workspace again.
+When you or an agent add, edit, or remove files under `workspaces/<workspace>/functions/`, the active shell checks for changes before running each command line. The next command can use the updated helpers even if the prompt was already open during the edit. Joining alone leaves the shell untouched. An update never rewrites a prepared command or interrupts a running one.
+
+If any helper fails to load, the shell reports the error and keeps the previous definitions. It tries again on the next command. Use `ops-reload` to force a reload manually. A manual reload clears any command waiting to be inserted at the next prompt. Choose **New** for changes to shell startup files, shared shell code, or tmux settings.
 
 ### Share a workspace with Codex
 
-Tell Codex the runbook, workspace, and session ID displayed at startup. From a separate shell, use the checkout's `bin/ops-context` to list sessions. In a registered workspace, `ops-context` and `ops-last` default to that workspace's session.
+Tell Codex the runbook, workspace, and session ID displayed at startup, or use the ID the agent returned. From a separate shell, use the checkout's `bin/ops-context` to list sessions. In a registered workspace, `ops-context` and `ops-last` default to that workspace's session.
 
 | Command | Result |
 | --- | --- |
@@ -60,7 +77,7 @@ Give Codex the workspace's session ID and ask it to prepare a command at your pr
 "$RUNBOOK_OPS_ROOT/bin/ops-input" SESSION_ID 'git status --short'
 ```
 
-`ops-input` inserts one printable line at an idle, empty main prompt. Review or edit it, then press Enter to run it or Ctrl+C to clear it. The request is rejected if a command is running, the prompt contains text, or keys are waiting to be processed. If insertion could not be confirmed, check the prompt before retrying. Reopen workspaces that were started before `ops-input` was added.
+`ops-input` requires `process_live: true` and inserts one printable line at an idle, empty main prompt. Review or edit it, then press Enter to run it or Ctrl+C to clear it. The request is rejected if a command is running, the prompt contains text, or keys are waiting to be processed. If insertion could not be confirmed, check the prompt before retrying. If process verification is unavailable, share the command in the conversation.
 
 ## Resource paths
 

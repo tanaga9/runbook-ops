@@ -1,8 +1,18 @@
 # Record local session metadata and the last completed command's status.
+function ops-title() {
+  emulate -L zsh
+  if [[ -z ${_ops_session_dir-} || $# != 1 || -z $1 || $1 == *[[:cntrl:]]* ]]; then
+    print -u2 'Usage in a registered workspace: ops-title "Task description"'
+    return 2
+  fi
+  print -rn -- "$1" > "$_ops_session_dir/title.tmp" &&
+    command mv -f -- "$_ops_session_dir/title.tmp" "$_ops_session_dir/title"
+}
+
 function _ops_metadata_enter() {
   emulate -L zsh
   zmodload zsh/datetime && zmodload zsh/stat && zmodload zsh/system || return 1
-  local sessions="${XDG_STATE_HOME:-$HOME/.local/state}/runbook-ops/sessions"
+  local sessions=${OPS_SESSION_REGISTRY:-${XDG_STATE_HOME:-$HOME/.local/state}/runbook-ops/sessions}
   local identity
   local -A registry_info
   identity=$(LC_ALL=C /bin/ps -p "$$" -o lstart= -o tty= 2>/dev/null) || identity=''
@@ -18,6 +28,9 @@ function _ops_metadata_enter() {
   typeset -g _ops_session_dir
   _ops_session_dir=$(umask 077; command mktemp -d "$sessions/session.XXXXXXXXXXXX") || return 1
   typeset -g _ops_session_id=${_ops_session_dir:t} _ops_started='' _ops_started_cwd=''
+  if [[ -n ${OPS_LAUNCH_TITLE-} ]]; then
+    ops-title "$OPS_LAUNCH_TITLE" || return 1
+  fi
   if [[ -n "${OPS_TMUX_SOCKET-}" && -n "${TMUX_PANE-}" ]]; then
     printf '%s\0' "$OPS_TMUX_SOCKET" "$TMUX_PANE" > "$_ops_session_dir/pane" || return 1
   fi
@@ -34,9 +47,9 @@ function _ops_metadata_leave() {
   precmd_functions=("${(@)precmd_functions:#_ops_command_finished}")
   zshexit_functions=("${(@)zshexit_functions:#_ops_metadata_leave}")
   local session=$_ops_session_dir
-  command rm -f -- "$session"/{context,operation,operation.tmp,pane}
+  command rm -f -- "$session"/{context,operation,operation.tmp,pane,title,title.tmp}
   command rmdir -- "$session"
-  unset OPS_SESSION_ID _ops_session_dir _ops_session_id _ops_started _ops_started_cwd
+  unset OPS_SESSION_ID OPS_SESSION_REGISTRY _ops_session_dir _ops_session_id _ops_started _ops_started_cwd
 }
 
 function _ops_command_started() {

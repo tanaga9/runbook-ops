@@ -1,6 +1,8 @@
 """Read ops session state and prepare input in a selected workspace."""
 
 import argparse
+from contextlib import contextmanager
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -44,9 +46,14 @@ def read_session(directory):
                 process_live = process.stdout.strip() == identity.strip()
             elif not process.stderr.strip():
                 process_live = False
+    try:
+        title = (directory / "title").read_text(encoding="utf-8")
+    except FileNotFoundError:
+        title = ""
     return {
         "session_id": directory.name,
         "workspace": workspace,
+        "title": title,
         "pid": int(pid),
         "tty": tty,
         "process_live": process_live,
@@ -87,26 +94,71 @@ def pane_address(directory, session):
     return address, pane_id
 
 
-def read_pane(directory, session):
+def session_registry():
+    if os.environ.get("OPS_SESSION_REGISTRY"):
+        return Path(os.environ["OPS_SESSION_REGISTRY"])
+    state_home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    return state_home / "runbook-ops/sessions"
+
+
+def sessions():
+    for directory in sorted(session_registry().glob("session.*")):
+        if not SESSION_ID.fullmatch(directory.name):
+            continue
+        try:
+            session = read_session(directory)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            continue
+        if session["process_live"] is not False:
+            yield directory, session
+
+
+def tmux(address, *args):
+    result = subprocess.run(
+        ["tmux", "-u", "-S", str(address), *args], capture_output=True, encoding="utf-8", timeout=5,
+    )
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "The ops pane is unavailable.")
+    return result.stdout
+
+
+def verified_pane(directory, session):
     address, pane_id = pane_address(directory, session)
-
-    def tmux(*args):
-        result = subprocess.run(
-            ["tmux", "-u", "-S", str(address), *args], capture_output=True, encoding="utf-8", timeout=5,
-        )
-        if result.returncode:
-            raise ValueError(result.stderr.strip() or "The ops pane is unavailable.")
-        return result.stdout
-
-    target = ("-t", pane_id)
-    describe = ("display-message", "-p", *target, "#{pane_id}\t#{pane_pid}\t#{pane_tty}\t#{pane_dead}")
+    description = tmux(address, "display-message", "-p", "-t", pane_id,
+                       "#{pane_id}\t#{pane_pid}\t#{pane_tty}\t#{pane_dead}")
     expected = f"{pane_id}\t{session['pid']}\t{session['tty']}\t0"
-    if tmux(*describe).rstrip("\n") != expected:
+    if description.rstrip("\n") != expected or not (directory / "context").is_file():
         raise ValueError("The pane does not match the recorded workspace process.")
-    output = tmux("capture-pane", "-p", *target)
-    if tmux(*describe).rstrip("\n") != expected or not (directory / "context").is_file():
+    return address, pane_id
+
+
+def read_pane(directory, session):
+    address, pane_id = verified_pane(directory, session)
+    output = tmux(address, "capture-pane", "-p", "-t", pane_id)
+    if verified_pane(directory, session) != (address, pane_id):
         raise ValueError("The workspace changed during capture.")
     return output
+
+
+@contextmanager
+def prompt_access(directory):
+    # Serialize ops-input with the final idle check and shutdown, never with the picker.
+    with (directory / "context").open("rb") as record:
+        fcntl.flock(record, fcntl.LOCK_EX)
+        yield
+
+
+def prompt_request(address, payload):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+        connection.settimeout(2)
+        try:
+            connection.connect(str(address.with_name("prompt")))
+        except (FileNotFoundError, ConnectionRefusedError) as error:
+            raise ValueError("The workspace prompt is unavailable. Wait for its main prompt or reopen the workspace.") from error
+        connection.sendall(payload)
+        connection.shutdown(socket.SHUT_WR)
+        with connection.makefile("rb") as response:
+            return response.read(16)
 
 
 def input_prompt(directory, session, command):
@@ -114,18 +166,10 @@ def input_prompt(directory, session, command):
         raise ValueError("Supply one printable command line of at most 4096 bytes.")
     if session["process_live"] is not True:
         raise ValueError("Could not verify that the workspace process is live.")
-    address, _ = pane_address(directory, session)
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-        connection.settimeout(2)
+    with prompt_access(directory):
+        address, _ = verified_pane(directory, session)
         try:
-            connection.connect(str(address.with_name("prompt")))
-        except (FileNotFoundError, ConnectionRefusedError) as error:
-            raise ValueError("The workspace prompt is unavailable. Wait for its main prompt or reopen the workspace.") from error
-        try:
-            connection.sendall(command.encode("utf-8"))
-            connection.shutdown(socket.SHUT_WR)
-            with connection.makefile("rb") as response:
-                result = response.read(16)
+            result = prompt_request(address, command.encode("utf-8"))
         except (TimeoutError, ConnectionError) as error:
             raise ValueError("Could not confirm input. Check the workspace prompt before retrying.") from error
     if result == b"busy":
@@ -150,24 +194,12 @@ def main():
     if mode == "ops-observe" and args.session_id is None:
         parser.error("supply the session ID of the pane to read")
     session_id = args.session_id or os.environ.get("OPS_SESSION_ID")
-    state_home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-    registry = state_home / "runbook-ops/sessions"
     if session_id is None and mode == "ops-context":
-        sessions = []
-        for directory in sorted(registry.glob("session.*")):
-            if not SESSION_ID.fullmatch(directory.name):
-                continue
-            try:
-                session = read_session(directory)
-            except (OSError, ValueError, subprocess.SubprocessError):
-                continue
-            if session["process_live"] is not False:
-                sessions.append(session)
-        print(json.dumps(sessions, indent=2))
+        print(json.dumps([session for _, session in sessions()], indent=2))
         return
     if session_id is None or not SESSION_ID.fullmatch(session_id):
         parser.error("supply a session ID from ops-context")
-    directory = registry / session_id
+    directory = session_registry() / session_id
     session = read_session(directory)
     if mode == "ops-input":
         input_prompt(directory, session, args.command)

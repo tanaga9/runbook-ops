@@ -11,8 +11,10 @@ function _ops_workspace_enter() {
     salesforce) _ops_workspace_menu=sf-menu ;;
   esac
   typeset -ga _ops_workspace_functions=()
+  typeset -gA _ops_workspace_sources=()
   zmodload zsh/parameter || return 1
   ops-reload || return 1
+  preexec_functions+=(_ops_refresh_helpers)
   autoload -Uz add-zle-hook-widget
   add-zle-hook-widget line-init _ops_insert_prepared || return 1
   path=("$RUNBOOK_OPS_ROOT/bin" "${path[@]}")
@@ -26,7 +28,7 @@ function _ops_workspace_enter() {
     print -r -- "Workspace: $_ops_workspace"
     print -u2 'Session metadata unavailable. Share selected output manually.'
   fi
-  print -r -- "Prepare a command with ${_ops_workspace_menu:-a workspace helper}; use ops-reload to reload functions."
+  print -r -- "Prepare a command with ${_ops_workspace_menu:-a workspace helper}. Helpers refresh automatically before commands."
 }
 
 function _ops_workspace_leave() {
@@ -37,10 +39,19 @@ function _ops_workspace_leave() {
   done
   _ops_workspace_functions=()
   _ops_sync_menu_alias
+  # After ops-leave the picker can no longer reconnect to this shell.
+  if [[ -n ${_ops_prompt_socket-} ]]; then
+    command tmux -S "${_ops_prompt_socket:h}/socket" set-option destroy-unattached on
+  fi
   _ops_prompt_input_disable
+  if [[ ${_ops_restore_eof-} == 1 ]]; then
+    unsetopt ignoreeof
+    unset _ops_restore_eof
+  fi
   add-zle-hook-widget -d line-init _ops_insert_prepared 2>/dev/null || true
   _ops_metadata_leave
-  unset _ops_workspace _ops_workspace_menu _ops_prepared _ops_workspace_functions
+  preexec_functions=("${(@)preexec_functions:#_ops_refresh_helpers}")
+  unset _ops_workspace _ops_workspace_menu _ops_prepared _ops_workspace_functions _ops_workspace_sources
 }
 
 function _ops_insert_prepared() {
@@ -87,18 +98,24 @@ function _ops_sync_menu_alias() {
   fi
 }
 
+function _ops_refresh_helpers() {
+  # The editor may have been idle while another process edited a helper.
+  # Keep later hooks running even if the new definitions fail validation.
+  [[ $2 == ops-reload ]] || ops-reload --if-changed || true
+}
+
 function ops-reload() {
   emulate -L zsh
   setopt extendedglob
   unsetopt aliases
   [[ -n "${_ops_workspace-}" ]] || { print -u2 'No active ops workspace.'; return 1; }
-  _ops_prepared=''
   local directory="$RUNBOOK_OPS_ROOT/workspaces/$_ops_workspace/functions"
   local file name body
-  local -A replacements
+  local -A replacements sources
+  local -i changed=0
   [[ -d "$directory" ]] || { print -u2 "Workspace functions directory is missing: $directory"; return 1; }
 
-  # Load every candidate in a fresh shell. Publish only after all bodies parse.
+  # Compare contents without running a subprocess or relying on mtime resolution.
   for file in "$directory"/ops-*(N.); do
     name=${file:t}
     if [[ "$name" != ops-${_ops_workspace}-[a-z0-9-]## ||
@@ -106,11 +123,30 @@ function ops-reload() {
       print -u2 -r -- "Cannot load workspace function: $name"
       return 1
     fi
+    sources[$name]=$(<"$file") || return 1
+    if (( ! ${+_ops_workspace_sources[$name]} )) || [[ ${_ops_workspace_sources[$name]} != "${sources[$name]}" ]]; then
+      changed=1
+    fi
+  done
+  if [[ ${1-} == --if-changed ]]; then
+    (( changed || ${#sources} != ${#_ops_workspace_sources} )) || return 0
+  else
+    _ops_prepared=''
+  fi
+
+  # Parse the saved contents in a fresh shell. An editor may already have
+  # changed the file again. Never publish a different version from the cache.
+  for name in "${(@ok)sources}"; do
     body=$(/bin/zsh -f -c '
       zmodload zsh/parameter || exit 1
-      autoload -Uz -- "$1" && autoload +X -Uz -- "$2" || exit 1
-      print -r -- "${functions[$2]}"
-    ' ops-reload "$file" "$name") || { print -u2 -r -- "Keeping previous functions; failed to load $file"; return 1; }
+      functions[$1]=$(<&0)
+      # zsh can report success on a syntax error without defining the function.
+      (( ${+functions[$1]} )) || exit 1
+      print -r -- "${functions[$1]}"
+    ' ops-reload "$name" <<< "${sources[$name]}") || {
+      print -u2 -r -- "Keeping previous functions; failed to load $directory/$name"
+      return 1
+    }
     replacements[$name]=$body
   done
   for name in "${_ops_workspace_functions[@]}"; do
@@ -120,6 +156,7 @@ function ops-reload() {
     functions[$name]=${replacements[$name]}
   done
   _ops_workspace_functions=("${(@ok)replacements}")
+  _ops_workspace_sources=("${(@kv)sources}")
   _ops_sync_menu_alias
   if (( ${#_ops_workspace_functions} )); then
     print -r -- "Available: ${(j:, :)_ops_workspace_functions}"

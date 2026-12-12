@@ -19,7 +19,17 @@ Prepare Python once. If `RUNBOOK_OPS_ROOT` is unset, run these setup commands fr
   python3 -m venv "${RUNBOOK_OPS_ROOT:-.}/.venv"
 ```
 
-On macOS, double-click `ops.command` to open the workspace picker. Use ↑/↓ and Enter to choose Local, AWS, Azure, or Salesforce. To open Local directly from a terminal, run `"${RUNBOOK_OPS_ROOT:-.}/ops.command" local`. Run it from the checkout root if `RUNBOOK_OPS_ROOT` is unset. You can also pass `aws`, `azure`, or `salesforce`. Ctrl+D at an empty workspace prompt returns to the workspace picker. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).
+On macOS, double-click `ops.command`. Use ↑/↓ and Enter to start a **New** workspace or **Join** an existing session by workspace and session ID. Run `"${RUNBOOK_OPS_ROOT:-.}/ops.command" local` to open a fresh Local workspace directly. You can also pass `aws`, `azure`, or `salesforce`. Run from the checkout root if `RUNBOOK_OPS_ROOT` is unset.
+
+An agent can start a workspace before you open Terminal. This command returns JSON with the new `session_id` once the prompt is ready.
+
+```zsh
+"${RUNBOOK_OPS_ROOT:-.}/ops.command" --detach local --title "Review incoming requests"
+```
+
+Use `ops-title "Review incoming requests"` to label a workspace. Press Ctrl+D at the empty workspace prompt to disconnect just your terminal and return to the picker. Choose **Join** to resume, even after the last terminal disconnects. Run `exit` to end the shared shell for everyone, or highlight a detached session and press Ctrl+X to review and end it.
+
+When you or an agent edit workspace helpers, the shell reloads changed definitions before it runs your next command. You can stay connected. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).
 
 To activate the runbook venv, history, and prompt in your existing interactive zsh instead:
 
