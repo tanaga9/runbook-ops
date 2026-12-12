@@ -194,8 +194,22 @@ Ask directly for help at the step where you need it. For example, “I ran the f
 
 See the [README](../README.md#use-the-skills) for Skill selection and [optional CLI examples](../README.md#start-codex-for-a-runbook). The agent resolves its own environment independently of the operator's shell variables.
 
-Execution uses `run-runbook` and may save improvement proposals in `ops/inbox/`; it does not edit the procedure or supporting files. A separate `develop-runbook` session reviews proposals and implements warranted changes. Unresolved decisions and failures stop execution unless the procedure provides a defer/skip branch. Required filesystem and network permissions must be available.
+During execution, `run-runbook` may save improvement proposals in `ops/inbox/`. It leaves the procedure and supporting files unchanged. Unresolved decisions and failures stop execution unless the procedure provides a defer/skip branch. Required filesystem and network permissions must be available.
 
 Direct path invocation uses this checkout's Skill. Installed plugin copies must be updated separately. For authoring rules, see the [policy](../plugins/runbook-ops/references/runbook-policy.md).
 
 For Codex settings and network restrictions, consult the official [configuration reference](https://developers.openai.com/codex/config-reference) and [security documentation](https://developers.openai.com/codex/security).
+
+## Share feedback after a run
+
+Even if you worked entirely on your own, tell [develop-runbook](../plugins/runbook-ops/skills/develop-runbook/SKILL.md) what you noticed. Name the runbook if it isn't clear from context. Use your own words and language in chat, or save a note under the target project's `ops/inbox/` and give its path. No template or naming convention is required for your notes. Omit secrets and full transcripts.
+
+> Review the weekly follow-up runbook. I rebuild the same list every week. In Step 3 I couldn't tell whether matching totals were enough. I left out `pending_customer` this time. I'd like help looking into new statuses, but I want to decide when to distribute the list.
+
+A review could recommend the following changes.
+
+- Clarify Step 3. Check that each source ID appears exactly once across all groups. A duplicate can hide a missing ID even when the totals match.
+- Try automating list preparation and the ID check on a sample with known results and another with a duplicate and a missing ID. Keep the check visible when a script performs it.
+- Flag unfamiliar statuses for investigation. AI can research them when asked. Keep the operator's decision on distribution and leave this week's exclusion out of the general rule.
+
+Review alone leaves the runbook and source note unchanged. To apply a specific finding, ask “Update Step 3 with the ID check and test it on sample data.” You can also pass a proposal saved by `run-runbook` to the same review process.

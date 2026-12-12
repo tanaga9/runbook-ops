@@ -9,13 +9,13 @@
 | `bin/` | Session context, pane snapshots, command preparation, execution and results |
 | `plugins/runbook-ops/` | Skills and policy for writing and following readable procedures |
 | `ops/prompts/` | Optional examples of requests for chat or CLI use |
-| `ops/inbox/` | Optional task briefs and execution improvement proposals for review |
+| `ops/inbox/` | Optional task briefs, operator notes, and execution proposals in the target project |
 | `ops/runbooks/` | One Markdown entry point per case and optional scripts for stable operations |
 | `src/` | Small, domain-independent utilities; no case decisions or workflow execution |
 | `tests/` | Regression tests for shared utilities and terminal workspace behavior |
 | `.venv/`, `.state/` | Untracked runtime and history |
 
-The three Skills serve different purposes. `explore-runbook` tests an uncertain assumption with the operator. `develop-runbook` turns supported findings into a readable procedure and reviews delegation. `run-runbook` guides or executes a ready procedure, reports results, and records improvement proposals. A separate authoring session reviews those proposals before editing.
+The three Skills serve different purposes. `explore-runbook` tests an uncertain assumption with the operator. `run-runbook` guides or executes a ready procedure, reports results, and records improvement proposals. In a separate authoring session, `develop-runbook` reviews [operator feedback](runbook-usage.md#share-feedback-after-a-run) from chat or a note alongside any relevant proposals. It reviews delegation and incorporates supported findings when asked to edit.
 
 ## Where instructions belong
 

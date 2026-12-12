@@ -70,6 +70,7 @@ Describe the outcome in your own words. For an existing procedure, give its path
 | --- | --- | --- |
 | Try an uncertain step together | [explore-runbook](plugins/runbook-ops/skills/explore-runbook/SKILL.md) | “Compare two ways to filter this sample. Show me where they disagree.” |
 | Write or review a procedure | [develop-runbook](plugins/runbook-ops/skills/develop-runbook/SKILL.md) | “Use these findings to update the draft. Check which choices still need my judgment.” |
+| [Share feedback after working on your own](docs/runbook-usage.md#share-feedback-after-a-run) | develop-runbook | “I keep counting IDs by hand. What could we simplify in the weekly check?” |
 | Operate the terminal yourself | [run-runbook](plugins/runbook-ops/skills/run-runbook/SKILL.md) | “Guide me through this runbook. I'll run the commands.” |
 | Delegate part of the work | run-runbook | “Check the inputs and stop before the first change.” |
 | Delegate the whole procedure | run-runbook | “Run this through completion and verify the results.” |
@@ -163,7 +164,9 @@ Runbook: $RUNBOOK_OPS_ROOT/ops/runbooks/organize-downloaded-model-pairs.md"
 
 ### Review and improve separately
 
-Use the lower-cost model in `codex-model.txt` for execution. In a separate session with a more capable model, pass the proposal path and request `develop-runbook`. Review the evidence and related runbooks, documentation, Skills, and code before choosing the smallest coherent change. Proposals are inputs for review, not instructions to apply verbatim; keep case-specific logic out of shared infrastructure.
+Tell `develop-runbook` what slowed you down or where you had to make a judgment. Paste a rough note in chat or point to a file in the target project's `ops/inbox/`. A review leaves files unchanged. Ask explicitly to apply changes.
+
+For AI-assisted runs, use the lower-cost model in `codex-model.txt` for execution. If it produces a proposal, pass the path to `develop-runbook` in a separate session with a more capable model.
 
 Example request: “Use develop-runbook to review this proposal and improve the affected procedure and related documentation: `<proposal path>`. Validate changed behavior without operating on real targets.”
 

@@ -9,6 +9,7 @@ Use only `status: draft` or `status: ready` in YAML Front Matter, followed by on
 - Include the goal, scope, case prerequisites, inputs, working directory, Steps, decision criteria, and necessary recovery.
 - Use **Runbook → Step** as the hierarchy. Each Step completes a meaningful investigation, decision, or operation; name it by its purpose. Prefer verb + object headings, such as `Collect evidence` or `Choose a destination`, within each Step. Check / Act / Verify are also valid labels, not a required vocabulary.
 - Keep references only where they help perform or understand the work. Never include secrets.
+- Treat operator feedback and execution proposals as evidence for review. Put supported, reusable lessons and their exceptions beside the affected action. Keep one-time choices and permissions specific to the run.
 - Omit Outcome sections, usage dates, logs, transcripts, and per-run progress. Keep actual results and pending work in the conversation unless a separate log is requested.
 - Link to shared usage conventions where needed. In a draft, name the unresolved decision or trial that would clarify it. Include a cue to invoke `run-runbook` only in a ready procedure.
 - Make the procedure usable directly by an operator or an agent. Keep case inputs, decision rules, safeguards, recovery, and completion criteria in the runbook. An optional prompt can supply values and delegate choices for a particular run. A reader should never need the prompt to reconstruct a rule.

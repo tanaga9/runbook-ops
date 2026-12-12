@@ -45,7 +45,9 @@ You can ask AI to investigate what the new status means and decide for yourself 
 
 ## What carries forward
 
-During execution, flag a gap as an improvement proposal. During authoring, test a proposed rule against a matching case and a nearby exception. Keep one-time preferences in the conversation. Record a reusable decision and its rationale beside the affected step.
+After working on your own, you can [share a rough observation](runbook-usage.md#share-feedback-after-a-run). An agent helping with execution can also flag a gap in a proposal. Either can lead to a clearer check, less repetition, or a decision returning to a person.
+
+For example, “I left out `pending_customer` this week” explains one choice. Before making that a rule, check when a request waiting on a customer still needs follow-up. Test the proposed rule against a matching case and a nearby exception. Record a reusable decision and its rationale beside the affected step.
 
 A readable runbook can remain the working form. A Skill can help reuse an approach that still needs contextual judgment. A script can take over repetition once the rule and its checks have proved reliable.
 
