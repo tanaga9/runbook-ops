@@ -53,6 +53,10 @@ Use the shared policy's code-block and human-review guidance before handing over
 - Does the human see only the information needed for the next decision? Keep detailed evidence available for AI without dumping it into routine output.
 - Are explanations short, plain English, using bullets or compact tables? Keep status-only Front Matter and omit usage history.
 
-Validate changed blocks and scripts with small temporary fixtures. For an extraction, compare the original and new behavior on equivalent inputs, including a normal result and a relevant failure or exception. Check actual effects, including what stayed untouched. For writes, also check recovery from partial completion where applicable. Do not operate on real targets just to test authoring. Report what was tested and what remains untested in the conversation.
-
 Use existing runbooks as examples of writing choices, not templates for required tools, data types, or Steps. Start each case from its own goal and smallest useful action.
+
+## Validate the change
+
+Apply the [testing policy](../../references/runbook-policy.md#how-much-to-test) to each affected operation. For review alone, recommend checks. When editing, walk through changed decisions, exercise changed blocks and scripts on isolated fixtures, and run relevant existing tests. Compare both versions when extracting a script. Check actual effects, failure paths, and recovery for writes. Do not operate on real targets just to test authoring.
+
+Default to temporary examples. When a lasting regression test is warranted and within scope, keep it in the owning project and document how to run it. For a bug fix, show that the example fails before the fix and passes afterward when feasible. Report what you checked and what remains untested in the conversation.

@@ -44,7 +44,22 @@ Keep the following information beside the call so a reader can decide whether to
 
 Keep the script with the case and declare its dependencies there. See the [layout example](../../../docs/design.md#case-scripts). Shared changes must solve an independent workspace or authoring problem. Promote case code to a shared utility only after demonstrated reuse across distinct cases and an explicit request. Keep case decisions out of `src/` and avoid adding a loader, registry, or framework for a single case.
 
-Check the extracted behavior with temporary fixtures before relying on it. Keep regression tests for shared utilities and terminal workspace behavior in `tests/`. See [validation](../../../docs/design.md#validation).
+## How much to test
+
+Choose checks for each operation based on how well its behavior is understood and what a mistake could cost. A `ready` runbook can contain both an open judgment and a mature script. The stages below need no new metadata.
+
+| Stage | What to check during development |
+| --- | --- |
+| Exploration | Try the smallest sample that distinguishes the options. Compare the observed result with the operator's intent. Keep uncertain outcomes open. |
+| Repeated use | Walk through a matching case and a nearby exception. Check that the evidence leads to the intended action, handoff, or stop, including under narrower delegation. |
+| Stabilization | Exercise changed commands or scripts on disposable inputs. Check the normal result, a relevant failure, and actual effects. For extraction, compare the old and new behavior on equivalent inputs. |
+| Mature use | Run the relevant regression tests after changes. Reproduce confirmed defects with minimal examples. If an assumption changes, revisit that rule and keep checks for unaffected behavior. |
+
+At any stage, test consequential writes in isolation before relying on them. Check what stays untouched, whether failure blocks dependent work, and how to resume after partial completion where applicable. Never use live targets just to test an edit.
+
+Keep a case regression test when the expected behavior is stable and a failure would be costly, easy to miss, or tedious to check by hand. Extracting a script alone need not create a test suite. Use minimal synthetic inputs and assert observable effects. For a judgment that still varies, check that the right evidence reaches the decision maker and leave the choice open.
+
+Keep case tests in the runbook's project, following its conventions or placing them beside the case script. Reserve the runbook-ops root `tests/` for shared utilities and workspace behavior. See the [layout example and validation commands](../../../docs/design.md#validation).
 
 ## Who decides
 

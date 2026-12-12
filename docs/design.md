@@ -95,9 +95,13 @@ See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) fo
 
 ## Validation
 
-Keep regression tests for shared `src/` utilities, `ops.command`, `shell/`, and `bin/` in `tests/`. Exercise helper loading with disposable functions. Check individual workspace macros, runbooks, and case scripts with temporary fixtures. Keep case-specific tests out of the repository.
+Use the [testing policy](../plugins/runbook-ops/references/runbook-policy.md#how-much-to-test) to decide what to exercise and what is worth keeping.
 
-Run the full suite and shell syntax checks from the checkout root. The [workspace tests](../tests/test_ops_workspace.py) use real tmux and fzf clients with a temporary checkout, home, history, and session registry. They require macOS, access to pseudoterminals and `/bin/ps`, and both tools on `PATH`. On other platforms or when either tool is missing, unittest reports the workspace tests as skipped.
+- **Early trials and individual workspace macros.** Use temporary fixtures. Exercise shared helper loading with disposable functions.
+- **Case regressions.** Keep durable tests in the project that owns the runbook. Follow its conventions or put them beside the case script, for example in `ops/runbooks/weekly-follow-up/tests/test_classify.py`. Document how to run them there. Keep real exports, credentials, and run history out of fixtures.
+- **Shared infrastructure.** Reserve the runbook-ops root `tests/` for shared `src/` utilities, `ops.command`, `shell/`, and `bin/`. Test shared behavior independently of any particular case.
+
+Run the shared suite and shell syntax checks from the checkout root. Run case tests separately in their owning project. The [workspace tests](../tests/test_ops_workspace.py) use real tmux and fzf clients with a temporary checkout, home, history, and session registry. They require macOS, access to pseudoterminals and `/bin/ps`, and both tools on `PATH`. On other platforms or when either tool is missing, unittest reports the workspace tests as skipped.
 
 ```zsh
 python3 -m unittest discover -s tests -v

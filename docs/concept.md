@@ -51,6 +51,12 @@ For example, “I left out `pending_customer` this week” explains one choice. 
 
 A readable runbook can remain the working form. A Skill can help reuse an approach that still needs contextual judgment. A script can take over repetition once the rule and its checks have proved reliable.
 
+## Which tests are worth keeping?
+
+At first, a few sample requests may be enough to learn what belongs on the list. Later, try a week with an unfamiliar status. Can someone following the runbook see which request needs a decision and when to hold distribution?
+
+Once the ID check is stable, a small regression test can catch a mistake that totals hide. Given source IDs `A, B, C`, the output `A, A, C` must flag duplicate `A` and missing `B`. The test can also check that an unfamiliar status reaches review while the operator still decides whether to include it. Each week, verify the actual list against that week's source.
+
 On the next run, can someone who missed the conversation explain the result, spot an exception, and know when to ask for help? Fewer repeated explanations and fewer manual checks of predictable results are useful signs of progress.
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for how to capture these decisions and the [design](design.md) for how the workspace supports them.

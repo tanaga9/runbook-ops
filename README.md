@@ -86,6 +86,8 @@ Humans and agents follow the same Steps. Headings describe the work; **Check / A
 
 Keep one Markdown entry point per case under the project's `ops/runbooks/`. A short command can stay inline indefinitely. When an operation and its checks are stable, a [case script](docs/design.md#case-scripts) can make it easier to repeat. Keep the decision, effects, and verification visible in the runbook. See [when to extract a script](plugins/runbook-ops/references/runbook-policy.md#when-to-extract-a-script).
 
+Start with small samples. As a rule settles, [keep a regression test](plugins/runbook-ops/references/runbook-policy.md#how-much-to-test) with the case when a mistake would be costly or hard to spot. Verify the actual result on every run.
+
 Keep lessons that improve future decisions in the procedure. Leave execution logs and usage dates out. The project's `ops/inbox/` is optional. General Notes can remain in their Vault.
 
 ## Start Codex for a runbook

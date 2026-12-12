@@ -11,7 +11,7 @@ Read the [shared policy](../../references/runbook-policy.md). Find out what woul
 
 Start with the desired outcome and the uncertainty that matters now. A rough goal is enough. Use supplied notes and runbooks as evidence. An execution cue inside a runbook applies only when the operator requests execution or guidance. For a procedure that stopped working, isolate the assumption that changed and preserve its stopping point. Keep failed prerequisites and operator-only decisions in force during trials.
 
-Inspect the available evidence within scope. Propose the smallest trial that would distinguish plausible choices. Explain what it would affect, what you expect to observe, and how different results would change the next action. Prefer a sample, temporary fixture, or read-only comparison when it can answer the question.
+Inspect the available evidence within scope. Propose the smallest trial that would distinguish plausible choices. Explain what it would affect, what you expect to observe, and how different results would change the next action. Prefer a sample, temporary fixture, or read-only comparison when it can answer the question. Keep examples temporary while the expected behavior is unsettled.
 
 ## Learn from the result
 
@@ -22,6 +22,6 @@ Inspect the available evidence within scope. Propose the smallest trial that wou
 
 ## Hand the findings back
 
-Stop when the question is answered, the requested limit is reached, or further progress needs a decision or access. Summarize the evidence, candidate rule, limits or counterexample, how to verify it, and what still needs human judgment. Flag untested assumptions and any outstanding effects.
+Stop when the question is answered, the requested limit is reached, or further progress needs a decision or access. Summarize the evidence, candidate rule, limits or counterexample, how to verify it, and what still needs human judgment. Flag untested assumptions and any outstanding effects. For a repeatable failure, describe the smallest example useful for a [regression test](../../references/runbook-policy.md#how-much-to-test).
 
 Keep findings in the conversation by default. If asked to document them, pass the evidence and open questions to [develop-runbook](../develop-runbook/SKILL.md). If asked to resume a ready procedure, use [run-runbook](../run-runbook/SKILL.md) with fresh checks and the current scope. Exploration alone leaves the procedure, its readiness, and the operator's delegation unchanged.
