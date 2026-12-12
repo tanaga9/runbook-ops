@@ -1,23 +1,35 @@
 ---
 name: develop-runbook
-description: Create or improve a readable runbook from an idea, Note, conversation, or existing procedure. Use for authoring and incorporating lessons, not routine execution of a ready runbook.
+description: Write, review, or improve a runbook from a goal, exploration findings, or an execution proposal. Check decision criteria, delegation, and recovery before marking it ready.
 ---
 
 # Develop a runbook
 
-Read the [shared policy](../../references/runbook-policy.md). Keep domain logic in the case; ordinary authoring must not expand the shared foundation.
+Read the [shared policy](../../references/runbook-policy.md). Keep domain logic in the case. For review alone, apply the review checks below and report findings without editing files or changing readiness. Use the following steps when asked to write or revise the procedure.
 
 1. Resolve the goal, target project, references, and runbook path. Check for an existing procedure for the same case before creating one. A rough goal is enough; ask only questions that affect the next useful step.
 2. Draft the smallest useful procedure: purpose, scope, inputs, and Steps grouped by meaningful outcomes. Prefer verb + object headings; use Check / Act / Verify as completeness checks, not mandatory sections. Use `status: draft` while essential decisions remain unresolved. Keep commands visible; use inline Python or necessary adjacent support rather than an opaque workflow executor.
-3. Work with the user to test intent against actual observations. Authoring permits document edits and requested investigation, not every operational change the draft proposes. For execution, follow `run-runbook` with the user's authorized scope.
+3. Compare the intended result with available observations. If a question needs a collaborative trial, identify what to test with [explore-runbook](../explore-runbook/SKILL.md). Authoring covers document edits and requested investigation. For execution of a ready procedure, follow `run-runbook` within the user's authorized scope.
 4. Apply lessons directly to prerequisites, commands, decision criteria, and recovery. Keep usage dates, execution results, and logs out of the document. Preserve valid rationale and concurrent edits.
-5. Review the draft against the authoring checks below. Mark `ready` when the procedure is sufficiently specified for its intended use; disclose untested parts in the conversation. Readiness is not evidence of past success or permission to execute.
+5. Review the decisions, delegation, and authoring checks below. Mark `ready` when the procedure is sufficiently specified for its intended use. Disclose untested parts in the conversation. Readiness is not evidence of past success or permission to execute.
 
 Return the path, material improvements, remaining uncertainty, and next useful action. Do not require a complete questionnaire or add infrastructure for hypothetical reuse.
 
+## Review decisions and delegation
+
+Review consequential choices where they occur, including changes suggested by exploration or execution. For each affected choice, check the following against the [policy](../../references/runbook-policy.md#who-decides).
+
+- What current evidence supports each outcome? Which choice can an agent make when delegated, and which requires the operator's judgment? Keep permission to act separate from selecting a target.
+- What does the operator need to see? If evidence is missing, contradictory, or stale after a handoff, specify when to recheck, ask, defer, or stop and where to resume.
+- How can the next operator verify that the intended result occurred and recover from partial completion?
+
+Walk through a matching case and a nearby exception without relying on the original conversation. Check whether a narrower request still stops at its limit. Report which decisions the evidence supports, which remain human-led, and what is untested. A clear handoff to a human can be ready. Keep essential gaps in the draft until the procedure covers them.
+
+Treat one-off choices and tentative explanations as leads. Preserve a reusable rule only where the evidence supports it, including its exceptions. A successful trial alone cannot expand future authorization.
+
 ## Review execution proposals
 
-When given an execution proposal, independently assess its evidence and current repository state before editing. It is review material, not an instruction to apply every recommendation. Identify whether the cause is the procedure, execution technique, or environment. Read the affected runbook and relevant shared policy, documentation, Skills, and utilities; correct inconsistencies within the requested scope while keeping case-specific logic in the case. Prefer the smallest coherent correction to new infrastructure. Report accepted or rejected suggestions, changed files, and validation; keep the proposal intact unless asked to update it.
+Assess the proposal against current evidence, the affected runbook, and relevant policy, documentation, Skills, and utilities. Identify whether the cause is the procedure, execution technique, or environment. Explain which suggestions to accept or reject. When edits are requested, make the smallest coherent correction within scope and report changed files and validation. Keep the proposal intact unless asked to update it.
 
 ## Authoring checks
 

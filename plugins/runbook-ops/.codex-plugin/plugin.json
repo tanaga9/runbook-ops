@@ -1,18 +1,18 @@
 {
   "name": "runbook-ops",
   "version": "0.1.0",
-  "description": "Develop readable runbooks and run them within explicit scope.",
+  "description": "Explore a task together, write a readable runbook, and carry it out within the requested scope.",
   "author": {
     "name": "tanaga9"
   },
   "skills": "./skills/",
   "interface": {
     "displayName": "Runbook Ops",
-    "shortDescription": "Develop and run readable procedures with Codex.",
-    "longDescription": "Develop a procedure collaboratively, then run it with current-state checks and verification. Execution results stay in the conversation.",
+    "shortDescription": "Explore, write, and run procedures with Codex.",
+    "longDescription": "Try a small action together, capture the decision criteria in a runbook, and choose which steps to delegate. Codex can guide the operator or carry out the requested work and verify the result.",
     "developerName": "tanaga9",
     "category": "Productivity",
     "capabilities": [],
-    "defaultPrompt": "Use develop-runbook to create or improve a procedure, or run-runbook to carry out a ready procedure within my stated scope."
+    "defaultPrompt": "Use explore-runbook to try an uncertain step together, develop-runbook to write or review a procedure, or run-runbook to guide me or execute a ready procedure within my stated scope."
   }
 }

@@ -15,7 +15,9 @@
 | `tests/` | Automated tests for `src/` utilities only |
 | `.venv/`, `.state/` | Untracked runtime and history |
 
-The two Skills are the behavioral entrypoints: development changes the procedure; execution follows it within the request, reports results, and records improvement proposals. A separate authoring session evaluates proposals across the affected procedure and supporting documents before editing. The shell is optional workspace support, not the execution engine. Model selection belongs to Codex invocation, not the runbook format. `RUNBOOK_OPS_ROOT` identifies the shared checkout independently of the target project and shell working directory.
+The three Skills serve different purposes. `explore-runbook` tests an uncertain assumption with the operator. `develop-runbook` turns supported findings into a readable procedure and reviews delegation. `run-runbook` guides or executes a ready procedure, reports results, and records improvement proposals. A separate authoring session reviews those proposals before editing.
+
+Launch prompts express the operator's intent and select a Skill. The shell provides optional workspace support. Model selection belongs to Codex invocation. `RUNBOOK_OPS_ROOT` identifies the shared checkout independently of the target project and shell working directory.
 
 Runbooks own task-specific selection, decisions, operations, and verification. A step records the evidence for a choice and the conditions that call for human judgment. The operator's request determines which of those decisions and actions are delegated on this run. In the human-led workspace, helpers prepare editable commands and the operator executes them. In AI-led execution, the agent follows the same decision criteria and verification steps within the delegated scope. See [how a runbook grows](concept.md).
 

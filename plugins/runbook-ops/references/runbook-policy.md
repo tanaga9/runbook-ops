@@ -10,7 +10,7 @@ Use only `status: draft` or `status: ready` in YAML Front Matter, followed by on
 - Use **Runbook → Step** as the hierarchy. Each Step completes a meaningful investigation, decision, or operation; name it by its purpose. Prefer verb + object headings, such as `Collect evidence` or `Choose a destination`, within each Step. Check / Act / Verify are also valid labels, not a required vocabulary.
 - Keep references only where they help perform or understand the work. Never include secrets.
 - Omit Outcome sections, usage dates, logs, transcripts, and per-run progress. Keep actual results and pending work in the conversation unless a separate log is requested.
-- Treat shared usage conventions as known. Link them rather than repeating shell setup or detailed “How to use” sections. A brief AI instruction is enough: “AI agents: Use the `run-runbook` skill when working on this runbook.”
+- Link to shared usage conventions where needed. In a draft, name the unresolved decision or trial that would clarify it. Include a cue to invoke `run-runbook` only in a ready procedure.
 - Use plain English, short sentences, bullets for parallel points, and compact tables for conditions or comparisons. Before each code block, state its purpose and make the expected result and next action easy to find.
 
 ## Keep case logic visible
@@ -92,6 +92,8 @@ Resolve bundled resources from the explicitly supplied absolute `RUNBOOK_OPS_ROO
 
 Follow the execution project's applicable instructions. Honor separate source, target, and runbook locations, verify available access, and mark unresolved references as unconfirmed.
 
-`develop-runbook` owns authoring and `run-runbook` owns execution. A request for full execution delegates documented operations and decisions within the user's limits and existing access controls. Choices reserved for the operator stay with them. Inspection or guidance requests have narrower scope. The current request determines authority, even for a familiar or `ready` procedure.
+Use `explore-runbook` to investigate an open question with a bounded trial, `develop-runbook` to write or review the procedure, and `run-runbook` to guide or execute a ready procedure. A trial can use a draft as context. Only the actions covered by the current request are authorized.
+
+A request for full execution delegates documented operations and decisions within the user's limits and existing access controls. Choices reserved for the operator stay with them. Inspection or guidance requests have narrower scope. The current request determines authority, even for a familiar or `ready` procedure.
 
 Agents use the current session rather than recursively launching Codex. Reconcile concurrent edits, preserve useful rationale, and improve the same procedure with lessons learned; execution alone does not change its status. If editing is blocked, report the proposed change rather than create a replacement elsewhere.

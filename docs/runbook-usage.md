@@ -87,7 +87,7 @@ Use short native commands or visible Python. Helpers print data or reports; do n
 
 ## Long code blocks
 
-For agent execution, extract long blocks verbatim into temporary scripts using file tools, rather than pasting them into an interactive terminal. Preserve the whole block, including shell guards and heredoc delimiters.
+Check the entire block against the requested scope first. If it crosses the stopping point, use an independent check that preserves the guards or stop before the block. For delegated execution, pass long blocks to a non-interactive interpreter, using temporary scripts only when writes are permitted. Preserve shell guards and heredoc delimiters.
 
 - Check shell syntax with `zsh -n` before non-interactive execution. This does not check Python inside heredocs; syntax-check literal Python separately without executing it when needed.
 - Set the documented working directory and pass required inputs explicitly, including arrays. Keep dependent commands in the same shell or transfer their outputs explicitly; child-shell assignments do not update the parent.
@@ -96,7 +96,7 @@ For agent execution, extract long blocks verbatim into temporary scripts using f
 
 ## AI assistance
 
-See the [README](../README.md#use-the-skills) for Skill selection and CLI examples. Inputs and decision criteria come from the runbook; supply only overrides or narrower limits. The agent resolves its own environment rather than inheriting the operator's shell variables.
+See the [README](../README.md#use-the-skills) for Skill selection and CLI examples. Start `explore-runbook` with a goal or a specific uncertainty. Use `develop-runbook` to turn findings into a procedure or review delegation. For a ready runbook, choose guidance, a stopping point, or execution through completion. Supply the case inputs and any limits. The agent resolves its own environment independently of the operator's shell variables.
 
 Execution uses `run-runbook` and may save improvement proposals in `ops/inbox/`; it does not edit the procedure or supporting files. A separate `develop-runbook` session reviews proposals and implements warranted changes. Unresolved decisions and failures stop execution unless the procedure provides a defer/skip branch. Required filesystem and network permissions must be available.
 
