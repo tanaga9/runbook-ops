@@ -17,7 +17,7 @@
 
 The two Skills are the behavioral entrypoints: development changes the procedure; execution follows it within the request, reports results, and records improvement proposals. A separate authoring session evaluates proposals across the affected procedure and supporting documents before editing. The shell is optional workspace support, not the execution engine. Model selection belongs to Codex invocation, not the runbook format. `RUNBOOK_OPS_ROOT` identifies the shared checkout independently of the target project and shell working directory.
 
-Runbooks own task-specific selection, decisions, operations, and verification. Workspace helpers validate inputs and prepare the next editable shell command. A human decides whether to execute it. The headless agent execution path still follows the runbook directly.
+Runbooks own task-specific selection, decisions, operations, and verification. A step records the evidence for a choice and the conditions that call for human judgment. The operator's request determines which of those decisions and actions are delegated on this run. In the human-led workspace, helpers prepare editable commands and the operator executes them. In AI-led execution, the agent follows the same decision criteria and verification steps within the delegated scope. See [how a runbook grows](concept.md).
 
 An action menu is a workspace helper that uses interactive selection to prepare a command. A workspace can expose multiple action menus, and multiple workspaces can call the same menu implementation. Today, each cloud workspace advertises one short alias for its action menu.
 

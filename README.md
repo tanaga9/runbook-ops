@@ -1,6 +1,8 @@
 # runbook-ops
 
-A small terminal workspace for readable runbooks. Start with an idea, try understandable actions with AI, and improve the procedure through use.
+runbook-ops helps people and AI work out a procedure together and decide which parts to delegate as it matures. On a first attempt, AI can lead the investigation while you judge whether the result meets your goal. On later runs, AI can carry familiar steps through verification within the scope you give it. You can keep a decision human-led whenever the outcome depends on your judgment.
+
+A readable Markdown runbook gives the next operator the reasons behind a choice, the evidence to check, and the conditions for bringing a decision back to you. The terminal workspace supports hands-on work, and Codex can follow the same runbook for delegated steps. See [how a runbook grows](docs/concept.md).
 
 ## Enter the workspace
 
@@ -112,7 +114,7 @@ Example request: “Use develop-runbook to review this proposal and improve the 
 
 ## Reference
 
-- [Concept](docs/concept.md): purpose and progression toward reusable automation.
+- [How a runbook grows](docs/concept.md) explains how people and AI share decisions as a procedure matures.
 - [Usage](docs/runbook-usage.md): workspace settings and execution conventions.
 - [Design](docs/design.md): the small responsibility boundary.
 - [Policy](plugins/runbook-ops/references/runbook-policy.md): shared authoring rules.
