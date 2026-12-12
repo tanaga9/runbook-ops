@@ -28,6 +28,16 @@ For inline Python, show one understandable action or check with named intermedia
 
 If a command-preparing helper is necessary, show the concrete command and its targets before execution. Preparation may inspect inputs but must not execute the operation or mutate its target. In human-led use, the operator reviews and executes the command; an Enter press is meaningful only when its effects are understood.
 
+## Who decides
+
+Describe each consequential choice beside the action it affects. Use a sentence or a small table where it helps. Different choices within one Step can have different owners.
+
+- State which current evidence supports a decision an agent can make when delegated, and how to verify the result.
+- Identify decisions the operator retains and what to show them. Explain when missing or conflicting evidence calls for a human choice, deferral, or a stop. Give the point to resume and any checks to repeat.
+- Distinguish choosing a target from permission to act on it. A menu can implement a documented rule or collect a judgment reserved for the operator. Say which applies when the distinction affects execution.
+
+For example, “Select the single match for the requested ID. If several records match, show their owners and dates for the operator to choose. Defer if none match. Recheck the chosen record's ID and owner before proceeding.”
+
 ## Check / Act / Verify
 
 | Review perspective | Responsibility |
@@ -82,6 +92,6 @@ Resolve bundled resources from the explicitly supplied absolute `RUNBOOK_OPS_ROO
 
 Follow the execution project's applicable instructions. Honor separate source, target, and runbook locations, verify available access, and mark unresolved references as unconfirmed.
 
-`develop-runbook` owns authoring; `run-runbook` owns execution. A request to execute a specified runbook through completion delegates its documented operations and decisions within the user's limits and existing access controls. Inspection or human-led requests remain narrower. Neither writing a runbook nor its readiness grants execution authority.
+`develop-runbook` owns authoring and `run-runbook` owns execution. A request for full execution delegates documented operations and decisions within the user's limits and existing access controls. Choices reserved for the operator stay with them. Inspection or guidance requests have narrower scope. The current request determines authority, even for a familiar or `ready` procedure.
 
 Agents use the current session rather than recursively launching Codex. Reconcile concurrent edits, preserve useful rationale, and improve the same procedure with lessons learned; execution alone does not change its status. If editing is blocked, report the proposed change rather than create a replacement elsewhere.
