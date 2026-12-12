@@ -102,15 +102,27 @@ Follow the documented Steps. Headings may name the action directly or use Check 
 - `READY` describes a particular check; it is not blanket approval. Stop on `STOP`; follow the stated branch on `DEFER` or `UNAVAILABLE`.
 - Keep recovery and optional actions separate from the normal path. After interruption or a wrapper error, inspect actual results before retrying; the operation may already have completed.
 
-Use short native commands or visible Python. Helpers print data or reports; do not automatically evaluate their output. Agents perform operational changes only within explicit authorization. Full metadata is for AI investigation, not a checklist humans must read line by line.
+Treat command output as data. Never automatically evaluate it as shell code. Agents perform operational changes only within explicit authorization. Keep full metadata available for investigation.
+
+## Running a case script
+
+A step may call a [script kept with the runbook](design.md#case-scripts). Review its inputs, target, effects, and expected result before running the command. A request to inspect a target stops before an invocation that would also change it.
+
+The following example assumes a project's own weekly follow-up runbook and script. Set `runbook_file` to the absolute path of `weekly-follow-up.md` and `requests_file` to the absolute input path. In zsh, `${runbook_file:h}` gives the directory containing the Markdown file, even when the project lives outside `RUNBOOK_OPS_ROOT`.
+
+```zsh
+python3 "${runbook_file:h}/weekly-follow-up/classify.py" "$requests_file"
+```
+
+Expect a read-only report. Check that every source ID appears exactly once and review unknown statuses before using the list. If the script is missing or its behavior differs from the runbook, pause dependent work and report the discrepancy.
 
 ## Long code blocks
 
-Check the entire block against the requested scope first. If it crosses the stopping point, use an independent check that preserves the guards or stop before the block. For delegated execution, pass long blocks to a non-interactive interpreter, using temporary scripts only when writes are permitted. Preserve shell guards and heredoc delimiters.
+Check the entire inline block against the requested scope first. If it crosses the stopping point, use an independent check that preserves the guards or stop before the block. For delegated execution, pass long blocks to a non-interactive interpreter, using temporary scripts only when writes are permitted. Preserve shell guards and heredoc delimiters.
 
 - Check shell syntax with `zsh -n` before non-interactive execution. This does not check Python inside heredocs; syntax-check literal Python separately without executing it when needed.
 - Set the documented working directory and pass required inputs explicitly, including arrays. Keep dependent commands in the same shell or transfer their outputs explicitly; child-shell assignments do not update the parent.
-- Execute only the selected block and its necessary input setup, not the entire runbook. Remove temporary scripts afterward.
+- Execute only the selected block and its necessary input setup. Remove temporary copies created for the run. Keep the case's own scripts intact.
 - If input is corrupted, stop dependent work and inspect actual files before retrying. Some operations may already have completed.
 
 ## AI assistance

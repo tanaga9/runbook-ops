@@ -76,7 +76,9 @@ Start exploration with a goal, a draft, or a question about an existing step. Gu
 
 Humans and agents follow the same Steps. Headings describe the work; **Check / Act / Verify** guide the necessary checks, operations, and verification. Commands remain visible in the Markdown.
 
-Keep one procedure per case under the project's `ops/runbooks/`; `ops/inbox/` is optional. General Notes can remain in their Vault. Improve instructions with lessons learned, without adding execution logs or usage dates. Extract a Skill or script only after the work has been validated.
+Keep one Markdown entry point per case under the project's `ops/runbooks/`. A short command can stay inline indefinitely. When an operation and its checks are stable, a [case script](docs/design.md#case-scripts) can make it easier to repeat. Keep the decision, effects, and verification visible in the runbook. See [when to extract a script](plugins/runbook-ops/references/runbook-policy.md#when-to-extract-a-script).
+
+Keep lessons that improve future decisions in the procedure. Leave execution logs and usage dates out. The project's `ops/inbox/` is optional. General Notes can remain in their Vault.
 
 ## Start Codex for a runbook
 

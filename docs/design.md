@@ -10,7 +10,7 @@
 | `plugins/runbook-ops/` | Skills and policy for writing and following readable procedures |
 | `ops/prompts/` | Optional examples of requests for chat or CLI use |
 | `ops/inbox/` | Optional task briefs and execution improvement proposals for review |
-| `ops/runbooks/` | Case-specific goals, inputs, choices, operations, and verification |
+| `ops/runbooks/` | One Markdown entry point per case and optional scripts for stable operations |
 | `src/` | Small, domain-independent utilities; no case decisions or workflow execution |
 | `tests/` | Regression tests for shared utilities and terminal workspace behavior |
 | `.venv/`, `.state/` | Untracked runtime and history |
@@ -36,6 +36,21 @@ The shell provides optional workspace support. Model selection belongs to Codex 
 Human-led and AI-led describe who leads a particular decision or action. Either can use a script for a predictable part of the work. The runbook explains when to use it, what it can change, how to check the result, and which exceptions need judgment. The script implements the repeatable operation and exposes evidence of success or failure.
 
 For example, an operator can run a check and delegate only the investigation of unmatched records. In another run, an agent can run the same check within the requested scope. Neither the existence of a script nor a successful check authorizes a subsequent change. See [how a runbook grows](concept.md).
+
+## Case scripts
+
+Start with a Markdown file. When a particular operation meets the [extraction criteria](../plugins/runbook-ops/references/runbook-policy.md#when-to-extract-a-script), keep its script with the case. The following example keeps existing links to the weekly follow-up runbook valid.
+
+```text
+ops/runbooks/
+├── weekly-follow-up.md
+└── weekly-follow-up/
+    └── classify.py
+```
+
+In this example, the runbook links to `weekly-follow-up/classify.py` and explains the status rules. The script reads a supplied list, groups the IDs, and flags unfamiliar statuses. It makes no changes to the source and sends nothing. The runbook explains when to hold the list for a decision and how to check for missing or duplicated IDs before distribution.
+
+The directory is optional. Keep existing layouts when they work. Case scripts belong to the project that owns the runbook. Shared utilities in `src/` handle domain-independent mechanics. Workspace helpers prepare commands for review. A script saved temporarily to run an inline block has no role in the next run.
 
 ## Shared terminal responsibilities
 
@@ -71,7 +86,7 @@ See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) fo
 
 ## Validation
 
-Keep regression tests for shared `src/` utilities, `ops.command`, `shell/`, and `bin/` in `tests/`. Exercise helper loading with disposable functions. Check individual workspace macros and runbooks with temporary fixtures as needed. Keep case-specific tests out of the repository.
+Keep regression tests for shared `src/` utilities, `ops.command`, `shell/`, and `bin/` in `tests/`. Exercise helper loading with disposable functions. Check individual workspace macros, runbooks, and case scripts with temporary fixtures. Keep case-specific tests out of the repository.
 
 Run the full suite and shell syntax checks from the checkout root. The [workspace tests](../tests/test_ops_workspace.py) use real tmux and fzf clients with a temporary checkout, home, history, and session registry. They require macOS, access to pseudoterminals and `/bin/ps`, and both tools on `PATH`. On other platforms or when either tool is missing, unittest reports the workspace tests as skipped.
 

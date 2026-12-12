@@ -1,6 +1,6 @@
 # Runbook writing policy
 
-A runbook is a procedure that humans and AI can both understand and carry out. Start with a rough goal, validate intent through actual results, and incorporate reusable lessons. Keep one Markdown file per case; reuse an existing case with the same goal and target. See [Concept](../../../docs/concept.md) for the development approach.
+A runbook is a procedure that humans and AI can both understand and carry out. Start with a rough goal, validate intent through actual results, and incorporate reusable lessons. Keep one Markdown entry point per case. Reuse the existing runbook for the same goal and target. See [how a runbook grows](../../../docs/concept.md).
 
 ## Format and content
 
@@ -16,18 +16,34 @@ Use only `status: draft` or `status: ready` in YAML Front Matter, followed by on
 
 ## Keep case logic visible
 
-Keep target selection, judgment, operation order, effects, and verification understandable from the runbook itself.
-
-- Prefer clear native commands and standard-tool pipelines. Use readable inline Python when shell branching, quoting, or structured data becomes cumbersome.
-- Externalize only necessary bulky mechanics, such as format decoding. Explain the helper's inputs, outputs, responsibility, and limits; it must not hide case decisions or operational changes.
-- Keep regression tests for shared utilities and terminal workspace behavior in `tests/`. Validate individual runbooks and workspace macros with temporary fixtures as needed. See [validation](../../../docs/design.md#validation).
-- Declare case dependencies locally. Do not add domain commands, loaders, registries, compatibility layers, or package structure for a single case.
-- Shared changes must solve an independent workspace or authoring problem. Promote case code only after demonstrated reuse across distinct cases and an explicit request for that shared capability.
-- If the procedure becomes hard to review, split it at meaningful decisions or reduce scope. Do not conceal it in a whole-workflow executor merely to shorten the Markdown. Deliberate extraction into a Skill or script is appropriate after the behavior is validated.
+Keep target selection, judgment, operation order, effects, and verification understandable from the runbook itself. Prefer short native commands and pipelines. Use readable inline Python when shell branching, quoting, or structured data becomes cumbersome.
 
 For inline Python, show one understandable action or check with named intermediate values. Prefer the standard library; declare extra dependencies. Pass quoted shell arguments through a quoted heredoc (`python3 - "$input" <<'PY'`), never by interpolating values into Python source. Python cannot set parent-shell variables: use explicit shell assignments or branch on its exit status, not evaluation of generated code.
 
 If a command-preparing helper is necessary, show the concrete command and its targets before execution. Preparation may inspect inputs but must not execute the operation or mutate its target. In human-led use, the operator reviews and executes the command; an Enter press is meaningful only when its effects are understood.
+
+## When to extract a script
+
+Decide for each operation during authoring. A long block, a `ready` runbook, or a high run count alone gives little evidence that a rule is stable. Keep a short command inline when it is easier to review and maintain there.
+
+| What you know | What to keep or extract |
+| --- | --- |
+| Exploring a choice | Keep the trial and its evidence visible. Isolate bulky mechanics such as format decoding when needed. |
+| Repeating a procedure | Compare ordinary cases and exceptions. Separate stable mechanics from choices that still change with context. |
+| Stabilizing an operation | Consider a case script when inputs, effects, success checks, and failure paths are predictable and extraction reduces review or maintenance work. |
+| Using a mature procedure | Let scripts perform established operations and checks. Return unfamiliar evidence to the documented decision point. Revisit the affected rule if its assumptions change. |
+
+A script can apply a documented rule or perform an authorized change to a reviewed target. Preserve [review boundaries](#choose-code-blocks-by-review-boundaries) wherever someone must choose, authorize a change, or stop. For example, a script can identify a unique match and flag duplicates. If the operator must review that match before a write, show the result first and make the write a separate invocation. Never hide the whole workflow behind a command merely to shorten the Markdown.
+
+Keep the following information beside the call so a reader can decide whether to proceed without reading the source.
+
+- Link the script and show its exact invocation, inputs, prerequisites, and working directory.
+- Explain the rule, target, and effects, including downloads, writes, and overwrites. Pass reviewed choices explicitly and recheck changeable prerequisites before a write.
+- Show how to verify the result and how to handle exceptions, failure, or partial completion. The script must expose enough evidence to distinguish those outcomes and stop dependent work on failure.
+
+Keep the script with the case and declare its dependencies there. See the [layout example](../../../docs/design.md#case-scripts). Shared changes must solve an independent workspace or authoring problem. Promote case code to a shared utility only after demonstrated reuse across distinct cases and an explicit request. Keep case decisions out of `src/` and avoid adding a loader, registry, or framework for a single case.
+
+Check the extracted behavior with temporary fixtures before relying on it. Keep regression tests for shared utilities and terminal workspace behavior in `tests/`. See [validation](../../../docs/design.md#validation).
 
 ## Who decides
 
