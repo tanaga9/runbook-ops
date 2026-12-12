@@ -33,6 +33,8 @@ An agent can start a workspace before you open Terminal. This command returns JS
 "${RUNBOOK_OPS_ROOT:-.}/ops.command" --detach local --title "Review incoming requests"
 ```
 
+From another shell, use [`ops-exec`](docs/runbook-usage.md#execute-a-command-in-a-workspace) with the returned session ID to run an authorized command directly in that workspace. Reuse the ID to keep the same directory and variables. For commands the operator will review and run, use `ops-input`.
+
 Use `ops-title "Review incoming requests"` to label a workspace. Press Ctrl+D at the empty workspace prompt to disconnect just your terminal and return to the picker. Choose **Join** to resume, even after the last terminal disconnects. Run `exit` to end the shared shell for everyone, or highlight a detached session and press Ctrl+X to review and end it.
 
 When you or an agent edit workspace helpers, the shell reloads changed definitions before it runs your next command. You can stay connected. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).

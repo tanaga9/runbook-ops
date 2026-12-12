@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import select
 import shutil
 import struct
@@ -55,9 +56,11 @@ class Terminal:
     def send(self, keys):
         os.write(self.master, keys.encode())
 
-    def expect(self, text):
+    def expect(self, text, *, pattern=None):
         deadline = time.monotonic() + 8
-        while text.encode() not in self.buffer:
+        if pattern is None:
+            pattern = re.compile(re.escape(text.encode()))
+        while not (match := pattern.search(self.buffer)):
             remaining = deadline - time.monotonic()
             if remaining <= 0 or not select.select([self.master], [], [], remaining)[0]:
                 raise AssertionError(f"Waiting for {text!r}, last output: {self.buffer[-400:]!r}")
@@ -68,12 +71,16 @@ class Terminal:
             if b"\x1b[6n" in self.buffer:  # fzf asks for the cursor position.
                 self.send("\x1b[2;1R")
                 self.buffer = self.buffer.replace(b"\x1b[6n", b"")
-        self.buffer = self.buffer.partition(text.encode())[2]
+        self.buffer = self.buffer[match.end():]
 
     def select_session(self, session_id, key="\r"):
         self.expect(PICKER)
-        self.send(session_id)
+        self.send(f"\x1b[200~{session_id}\x1b[201~")
         self.expect(session_id)
+        # fzf can echo the query while the previous rows are still selected.
+        # Wait for the matching row, allowing color changes between letters.
+        colored_id = rb"(?:\x1b\[[0-9;]*m)*".join(re.escape(c.encode()) for c in session_id)
+        self.expect(f"Join row for {session_id}", pattern=re.compile(rb"Join[^\r\n]*?" + colored_id))
         self.send(key)
 
 
@@ -129,6 +136,14 @@ class WorkspaceTest(unittest.TestCase):
 
     def socket(self, sid):
         return Path(os.fsdecode((self.registry / sid / "pane").read_bytes().split(b"\0")[0]))
+
+    def execute(self, sid, *args, expected=0):
+        result = subprocess.run(["bin/ops-exec", sid, *args], cwd=self.root, env=self.env,
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, expected, (result.stderr, result.stdout[:400]))
+        data = json.loads(result.stdout)
+        self.assertEqual(data["session_id"], sid)
+        return data
 
     def stop_workspaces(self):
         # Only target sockets registered in this test's private directory.
@@ -220,7 +235,179 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn("pane", self.command(*launcher, "--join", sid, expect_error=True))
         self.command("bin/ops-observe", sid, expect_error=True)
         self.command("bin/ops-input", sid, "print wrong-pane", expect_error=True)
+        self.command("bin/ops-exec", sid, "print wrong-pane", expect_error=True)
         self.assertNotIn("wrong-pane", self.command("tmux", "-S", address, "capture-pane", "-p"))
+
+    def test_exec_preserves_shell_state_and_isolates_results(self):
+        sid = self.start()
+        other = self.start()
+        first = self.execute(sid, "typeset -a items=('a b' 確認); cd ..; pwd")
+        self.assertEqual(first["state"], "finished")
+        self.assertEqual(first["output"], f"{self.root.parent}\n")
+        self.assertFalse(first["truncated"])
+        failed = self.execute(sid, 'print -r -- "$items[1]"; print "$items[2]" >&2; false', expected=1)
+        self.assertEqual(failed["output"], "a b\n確認\n")
+        self.assertEqual(failed["exit_code"], 1)
+        self.assertNotEqual(first["command_id"], failed["command_id"])
+        self.assertEqual(json.loads(self.command("bin/ops-last", sid))["operation"]["exit_code"], 1)
+        self.assertIn("a b\n確認", self.command("bin/ops-observe", sid))
+        self.assertEqual(self.execute(sid, "--status", first["command_id"]), first)
+        self.command("bin/ops-exec", other, "--status", first["command_id"], expect_error=True)
+        self.assertEqual(self.execute(other, "pwd")["output"], f"{self.root}\n")
+
+    def test_exec_timeout_status_never_replays_or_queues(self):
+        sid = self.start()
+        line = "print once >> count; while [[ ! -f release ]]; do sleep 0.05; done; print done"
+        submitted = self.execute(sid, line, "--timeout", "0", expected=124)
+        self.assertEqual(submitted["state"], "running")
+        self.assertIsNone(submitted["exit_code"])
+        check = ("--status", submitted["command_id"])
+        try:
+            self.wait_for((self.root / "count").exists, "command did not start")
+            self.assertEqual(self.execute(sid, *check, expected=124), submitted)
+            self.command("bin/ops-exec", sid, "print extra >> count", expect_error=True)
+            self.command("bin/ops-input", sid, "print extra >> count", expect_error=True)
+        finally:
+            (self.root / "release").touch()
+        finished = self.execute(sid, *check, "--timeout", "5")
+        self.assertEqual(finished["output"], "done\n")
+        self.assertEqual(self.execute(sid, *check), finished)
+        self.assertEqual((self.root / "count").read_text(), "once\n")
+
+    def test_exec_shares_an_attached_shell_without_accepting_human_input(self):
+        operator = self.terminal("local")
+        operator.expect(PROMPT)
+        (session,) = json.loads(self.command("bin/ops-context"))
+        sid = session["session_id"]
+        operator.send("shared=operator\r")
+        operator.expect(PROMPT)
+        data = self.execute(sid, 'print "from-$shared"; shared=agent')
+        self.assertEqual(data["output"], "from-operator\n")
+        operator.expect("from-operator")
+        operator.expect(PROMPT)
+        operator.send('print "back-$shared"')
+        operator.expect("back-$shared")
+        error = self.command("bin/ops-exec", sid, "shared=unexpected", expect_error=True)
+        self.assertIn("busy", error)
+        operator.send("\r")
+        operator.expect("back-agent")
+        operator.expect(PROMPT)
+        self.assertEqual(self.execute(sid, "--status", data["command_id"]), data)
+
+    def test_exec_validates_request_and_protects_editable_input(self):
+        sid = self.start()
+        for args in [("",), (" ",), ("print x\nprint y",), ("x" * 4097,), ("--status", "../context"),
+                     ("print unsafe", "--timeout", "nan"), ("print unsafe", "--status", "0" * 32)]:
+            self.command("bin/ops-exec", sid, *args, expect_error=True)
+        self.assertFalse(list((self.registry / sid).glob("exec.*")))
+        self.command("bin/ops-input", sid, "print pending > pending.txt")
+        error = self.command("bin/ops-exec", sid, "print ran > ran.txt", expect_error=True)
+        self.assertIn("busy", error)
+        self.assertIn("print pending > pending.txt", self.command("bin/ops-observe", sid))
+        self.assertFalse((self.root / "pending.txt").exists())
+        self.assertFalse((self.root / "ran.txt").exists())
+
+    def test_exec_bounds_capture_and_removes_records_on_exit(self):
+        sid = self.start()
+        data = self.execute(sid, "python3 -c 'print(\"x\" * 70000)'")
+        self.assertTrue(data["truncated"])
+        self.assertEqual(data["output"], "x" * 65536)
+        self.command("tmux", "-S", self.socket(sid), "send-keys", "exit", "Enter")
+        self.wait_for(lambda: not (self.registry / sid).exists(), "execution records not removed")
+
+    def test_exec_does_not_consume_copy_mode_keys_or_discard_results(self):
+        sid = self.start()
+        address = self.socket(sid)
+        self.command("tmux", "-S", address, "copy-mode")
+        error = self.command("bin/ops-exec", sid, "print unexpected > ran", expect_error=True)
+        self.assertIn("busy", error)
+        mode = self.command("tmux", "-S", address, "display-message", "-p", "#{pane_in_mode}")
+        self.assertEqual(mode.strip(), "1")
+        self.assertFalse(list((self.registry / sid).glob("exec.*")))
+        self.command("tmux", "-S", address, "send-keys", "-X", "cancel")
+        self.assertEqual(self.execute(sid, "print resumed")["output"], "resumed\n")
+        self.assertFalse((self.root / "ran").exists())
+
+    def race_operator_input(self, *, following_input=False):
+        # Deliver Enter between the socket check and the editor wake-up.
+        # Only the disposable workspace shell sees this tmux wrapper.
+        wrapper = self.root / ".venv/bin/tmux"
+        extra = " 'print unexpected > wrong' Enter" if following_input else ""
+        wrapper.write_text(f"""#!/bin/sh
+if [ "$3" = if-shell ] && [ ! -f "$HOME/operator" ]; then
+    "$HOME/tools/tmux" "$1" "$2" send-keys 'cat > "$HOME/operator"' Enter{extra}
+fi
+exec "$HOME/tools/tmux" "$@"
+""")
+        wrapper.chmod(0o755)
+        sid = self.start()
+        result = self.execute(sid, "print unexpected > ran", expected=1)
+        self.assertEqual(result["state"], "cancelled")
+        self.assertFalse((self.root / "ran").exists())
+        return sid
+
+    def test_exec_operator_enter_wins_race_without_polluting_stdin_or_next_prompt(self):
+        sid = self.race_operator_input()
+        marker = self.root.parent / "operator"
+        address = self.socket(sid)
+        self.wait_for(marker.exists, "operator's command did not start")
+        self.command("tmux", "-S", address, "send-keys", "human", "Enter", "C-d")
+        self.wait_for(address.with_name("prompt").is_socket, "operator did not regain the prompt")
+        self.assertEqual(marker.read_bytes(), b"human\n")
+        self.assertEqual(self.execute(sid, "print clean")["output"], "clean\n")
+
+    def test_exec_never_replays_competing_program_input_as_commands(self):
+        sid = self.race_operator_input(following_input=True)
+        screen = self.command("bin/ops-observe", sid)
+        self.assertIn("Concurrent input stopped", screen)
+        self.assertIn('cat > "$HOME/operator"', screen)
+        self.assertNotIn("print unexpected", screen)
+        self.assertFalse((self.root.parent / "operator").exists())
+        self.assertFalse((self.root / "wrong").exists())
+
+    def test_exec_respects_existing_custom_key_binding(self):
+        (self.root.parent / ".zshrc").write_text("bindkey '^@' beginning-of-line\n")
+        sid = self.start()
+        error = self.command("bin/ops-exec", sid, "print unexpected > ran", expect_error=True)
+        self.assertIn("binding", error)
+        self.assertFalse((self.root / "ran").exists())
+        self.command("bin/ops-input", sid, "print review")
+        self.assertIn("print review", self.command("bin/ops-observe", sid))
+
+    def test_exec_history_recall_cannot_replay_or_create_untracked_output(self):
+        operator = self.terminal("local")
+        operator.expect(PROMPT)
+        (session,) = json.loads(self.command("bin/ops-context"))
+        sid = session["session_id"]
+        data = self.execute(sid, "print once >> count")
+        operator.expect(data["command_id"])
+        operator.expect(PROMPT)
+        operator.send("\x1b[A\r")
+        operator.expect(PROMPT)
+        self.assertEqual((self.root / "count").read_text(), "once\n")
+        self.assertFalse(list((self.registry / sid).glob("exec..*")))
+        self.assertEqual(self.execute(sid, "--status", data["command_id"]), data)
+
+    def test_exec_lost_session_preserves_command_id_and_uncertainty(self):
+        sid = self.start()
+        result = self.execute(sid, "print once > count; exit", expected=1)
+        self.assertRegex(result["command_id"], r"^[0-9a-f]{32}$")
+        self.assertEqual(result["state"], "unknown")
+        self.assertIsNone(result["exit_code"])
+        self.assertEqual((self.root / "count").read_text(), "once\n")
+
+    def test_exec_interrupt_returns_the_shell_to_the_operator(self):
+        sid = self.start()
+        address = self.socket(sid)
+        data = self.execute(sid, "print started; sleep 30", "--timeout", "0", expected=124)
+        self.wait_for(lambda: "\nstarted\n" in self.command("bin/ops-observe", sid),
+                      "foreground command did not start")
+        self.command("tmux", "-S", address, "send-keys", "C-c")
+        result = self.execute(sid, "--status", data["command_id"], "--timeout", "5", expected=130)
+        self.assertEqual(result["state"], "interrupted")
+        self.assertEqual(result["exit_code"], 130)
+        self.command("bin/ops-input", sid, "print handoff")
+        self.assertIn("print handoff", self.command("bin/ops-observe", sid))
 
     def test_helper_reload_publishes_only_a_complete_valid_set(self):
         terminal = self.terminal("local")
@@ -307,6 +494,7 @@ class WorkspaceTest(unittest.TestCase):
         self.command("tmux", "-S", address, "send-keys", "sleep 30 & print $! > job.pid", "Enter")
         self.wait_for(lambda: (self.root / "job.pid").exists() and address.with_name("prompt").is_socket(),
                       "the prompt did not return after starting the background job")
+        self.assertIn("busy", self.command("bin/ops-exec", sid, "print unexpected", expect_error=True))
         picker = self.terminal()
         picker.select_session(sid, CTRL_X)
         picker.expect("running jobs")

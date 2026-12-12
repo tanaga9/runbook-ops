@@ -142,7 +142,7 @@ def read_pane(directory, session):
 
 @contextmanager
 def prompt_access(directory):
-    # Serialize ops-input with the final idle check and shutdown, never with the picker.
+    # Serialize prompt submissions with the final idle check and shutdown.
     with (directory / "context").open("rb") as record:
         fcntl.flock(record, fcntl.LOCK_EX)
         yield

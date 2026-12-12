@@ -6,7 +6,7 @@
 | `ops.command` | macOS launcher for an interactive workspace |
 | `shell/` | Interactive workspace, command preparation and reload, and session metadata |
 | `workspaces/` | Shell function bodies for the selected workspace |
-| `bin/` | Session context, the last command result, pane snapshots, and prompt input |
+| `bin/` | Session context, pane snapshots, command preparation, execution and results |
 | `plugins/runbook-ops/` | Skills and policy for writing and following readable procedures |
 | `ops/prompts/` | Optional examples of requests for chat or CLI use |
 | `ops/inbox/` | Optional task briefs and execution improvement proposals for review |
@@ -60,6 +60,7 @@ Use the shared terminal (ops-tmux) for joint inspection, interactive work, and h
 | --- | --- | --- |
 | `Join`, attached count, or `detached` | Which shell is available and how many terminal clients are connected | Whether an agent is still working or expects to use the session |
 | Successful `ops-input` | One editable line reached the prompt | The operator reviews it and presses Enter to execute it |
+| Completed `ops-exec` | The specific command returned to the prompt with an exit code and captured output | Whether the runbook's success criteria hold |
 | `ops-last` or `ops-observe` | The last recorded command result or the visible pane | Whether the intended change actually happened |
 
 The runbook defines the decision criteria and verification steps. The operator sets the scope of delegation. The terminal keeps shell state across disconnects. It does not track runbook progress, schedule steps, or grant permission to execute. When resuming, check the target and any pending work before retrying.
@@ -80,7 +81,11 @@ The launcher starts each workspace in a detached session on a private tmux serve
 
 The tmux config keeps the terminal's normal screen buffer and native mouse selection. For Ctrl+D, tmux queries the main zsh editor through its private prompt socket using a blank line. Only tmux knows which client pressed the key, so it detaches that client at an empty prompt and forwards the key during editing or while a program runs. Session metadata and the last completed command's status are recorded separately from pane contents. `ops-observe` reads the visible pane on request from the registered socket.
 
-`ops-input` verifies the registered pane and sends one command line through a private socket in the same directory. The workspace listens while its main zsh editor is active and inserts the text only into an empty buffer. The operator presses Enter to execute it. The picker asks the editor whether the prompt is empty and free of shell jobs before ending a detached session. It locks the session record during the final check and shutdown so `ops-input` cannot insert text between them.
+`ops-input` verifies the registered pane and sends one command line through a private socket in the same directory. The workspace listens while its main zsh editor is active and inserts the text only into an empty buffer. The operator presses Enter to execute it. The picker asks the editor whether the prompt is empty and free of shell jobs before ending a detached session. It locks the session record during the final check and shutdown to exclude new submissions.
+
+`ops-exec` uses the same lock and pane checks. An execution request carries a random command ID and a single line over the private socket. The editor checks for jobs and pending input, then temporarily binds a dedicated widget. Outside copy mode, tmux sends a single NUL to wake the widget. A temporary keymap holds competing keystrokes until the widget consumes the NUL, so it cannot become input to a program the operator starts. The widget restores the original bindings and checks the editor again before accepting a guarded expression that evaluates the submitted line in the current zsh.
+
+The output relay mirrors combined output to the pane and saves a bounded prefix. The next main prompt publishes the result under the command ID. Waiting for a result holds no workspace lock. See [execution and retention](runbook-usage.md#execute-a-command-in-a-workspace).
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for procedure rules and [usage](runbook-usage.md) for workspace behavior.
 

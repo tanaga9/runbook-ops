@@ -47,6 +47,7 @@ function _ops_metadata_leave() {
   precmd_functions=("${(@)precmd_functions:#_ops_command_finished}")
   zshexit_functions=("${(@)zshexit_functions:#_ops_metadata_leave}")
   local session=$_ops_session_dir
+  command rm -f -- "$session"/exec.*(N.)
   command rm -f -- "$session"/{context,operation,operation.tmp,pane,title,title.tmp}
   command rmdir -- "$session"
   unset OPS_SESSION_ID OPS_SESSION_REGISTRY _ops_session_dir _ops_session_id _ops_started _ops_started_cwd
@@ -66,10 +67,16 @@ function _ops_command_started() {
   [[ "${command_name:t}" == ops-* ]] && return 0
   _ops_started=$EPOCHREALTIME
   _ops_started_cwd=$PWD
+  if [[ -n ${_ops_exec_id-} ]]; then
+    print -r -- "ops-exec [$_ops_exec_id] $_ops_exec_line"
+  fi
 }
 
 function _ops_command_finished() {
   local command_status=$?
+  if [[ -n ${_ops_exec_id-} ]]; then
+    typeset -g _ops_exec_status=$command_status
+  fi
   [[ -n "${_ops_started-}" ]] || return 0
   local outcome=finished session=$_ops_session_dir
   (( command_status == 130 )) && outcome=interrupted

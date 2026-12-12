@@ -81,6 +81,38 @@ Give Codex the workspace's session ID and ask it to prepare a command at your pr
 
 `ops-input` requires `process_live: true` and inserts one printable line at an idle, empty main prompt. Review or edit it, then press Enter to run it or Ctrl+C to clear it. The request is rejected if a command is running, the prompt contains text, or keys are waiting to be processed. If insertion could not be confirmed, check the prompt before retrying. If process verification is unavailable, share the command in the conversation.
 
+### Execute a command in a workspace
+
+Use `ops-exec` from another shell only for actions the operator has delegated. It executes immediately with the selected workspace's environment and access. Confirm the target and authorization first. Use `ops-input` for review before execution. A workspace started before this feature requires a fresh **New** session to use it.
+
+Set `session_id` to the exact ID from `ops.command --detach` or `ops-context`. The following two calls share the same shell, including its variables and working directory.
+
+```zsh
+"$RUNBOOK_OPS_ROOT/bin/ops-exec" "$session_id" 'review_dir=$PWD'
+"$RUNBOOK_OPS_ROOT/bin/ops-exec" "$session_id" 'print -r -- "$review_dir"'
+```
+
+Supply one printable zsh line of at most 4096 UTF-8 bytes. Use foreground commands that return to the prompt. Standard input comes from `/dev/null`. Leave interactive programs, background jobs and commands that exit or replace the shell to the operator. A busy prompt, pending input, a shell job or tmux copy mode prevents submission. The workspace shows the command and its output to attached terminals. Recalling the internal shell expression from history after completion does not repeat the submitted command.
+
+The editor briefly uses Ctrl+Space (`^@`) to receive an execution request. If you have a custom binding for that key other than `set-mark-command`, the workspace refuses execution and preserves your binding. You can still use `ops-input`.
+
+If you start typing while the editor accepts a request, your input takes priority. If the editor reports **Concurrent input stopped at Enter**, review the first line at the prompt. Re-enter any input meant for the program once it starts. The editor discards those additional keystrokes to keep them out of shell history and prevent accidental execution.
+
+Read the JSON fields `session_id`, `command_id`, `state` and `exit_code`. Submission waits up to 30 seconds by default. Pass `--timeout 0` to return immediately. If the state is `running`, keep the returned ID in `command_id` and check again. The wait limit never cancels or repeats the command.
+
+```zsh
+"$RUNBOOK_OPS_ROOT/bin/ops-exec" "$session_id" --status "$command_id" --timeout 10
+```
+
+| State | What to do |
+| --- | --- |
+| `running` | The client exits with 124. Poll the same ID. A status request without a timeout returns immediately. |
+| `finished` or `interrupted` | The client returns the command's exit code. Code 130 is labeled interrupted. Verify the actual effects before continuing. |
+| `cancelled` | The editor cancelled the request before execution. Check the prompt and coordinate with the operator. |
+| `unknown` or missing confirmation | If the shell exits after accepting a command, the client can return its ID with a null exit code. Inspect the target before considering another submission. The operation may have completed. |
+
+The `output` field combines stdout and stderr as UTF-8 text, replacing invalid bytes. Check `truncated` before relying on it. The private session directory keeps the first 64 KiB per command for the 16 most recent results until normal workspace exit. If capture is unavailable, `output` is null and `truncated` is true. Avoid secrets in commands and output. Use the command ID to check a specific result even after someone runs another command.
+
 ## Resource paths
 
 Export `RUNBOOK_OPS_ROOT` as the absolute runbook-ops checkout path in `~/.zshrc`. Sourcing its `shell/ops.zsh` also establishes the root from the sourced file, rejecting a conflicting value. No project-root variable is required.
