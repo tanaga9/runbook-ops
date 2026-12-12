@@ -65,7 +65,9 @@ An agent can start a shared shell before anyone connects. The session ID identif
 | Completed `ops-exec` | The specific command returned to the prompt with an exit code and captured output | Whether the runbook's success criteria hold |
 | `ops-last` or `ops-observe` | The last recorded command result or the visible pane | Whether the intended change actually happened |
 
-The runbook defines the decision criteria and verification steps. The operator sets the scope of delegation. The terminal keeps shell state across disconnects. It does not track runbook progress, schedule steps, or grant permission to execute. When resuming, check the target and any pending work before retrying.
+The runbook defines decision criteria and verification steps. The operator's instructions determine who acts next. [Handoffs](../plugins/runbook-ops/skills/run-runbook/SKILL.md#hand-off-work-during-a-run) happen in the conversation. Joining or leaving changes which clients are connected. The terminal preserves shell state across disconnects and tracks individual command results. It does not track runbook progress, schedule steps or assign control.
+
+At a handoff, a prepared line can still be edited or discarded, and a submitted command can still be running. Check the specific command's status when available and verify the current target before deciding what remains to do.
 
 ## Workspace helpers
 

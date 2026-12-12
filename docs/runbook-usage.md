@@ -31,6 +31,21 @@ If you leave the choice open, Codex uses its own environment for independent ana
 
 Keep the session ID to resume. Opening **New** creates a different shell. If the original session is unavailable, check what actually changed before deciding how to resume. A new chat also needs the runbook, current request and limits.
 
+## Change who leads during a run
+
+Use **Join** to watch at any time. Disconnecting with Ctrl+D at the empty main prompt leaves the current instructions in effect. To take over, tell Codex in chat. Wait for the handoff and check what is still running before typing in the shared shell.
+
+Suppose you asked Codex to prepare and check a weekly report, stopping before distribution. You want to generate the report yourself.
+
+| What you say | What happens in the same session |
+| --- | --- |
+| “I'll take over from here.” | Codex pauses new commands and identifies verified work, any pending line or running command, and who acts next. A command already submitted can still finish. |
+| “Put the report command at the prompt. I'll run it.” | Once the inputs are confirmed and the prompt is free, Codex uses `ops-input`. Review the line, edit it if needed and press Enter yourself, or clear it with Ctrl+C. |
+| “I ran it. Verify the report only.” | Codex checks the actual report against the runbook, reports the result and stops. You can decide separately how to handle any problems. |
+| “Continue with the remaining checks.” | Codex checks current state, skips completed work and continues within the agreed limit. Distribution remains outside the request. |
+
+If a line is still waiting at the prompt, say whether you intend to run or discard it. If an [`ops-exec` command](#execute-a-command-in-a-workspace) is still running, use the session and command IDs to check it. Avoid starting the same work twice. You can also ask “Verify and continue” in a single message.
+
 ## Human-led workspaces
 
 Open `ops.command` in a terminal with `tmux` and `fzf` on PATH. In the **workspace picker**, use ↑/↓ and Enter to select **New** or **Join**. Joining shares the current shell, including its working directory, variables, running command, and any text waiting at the prompt. Other attached clients stay connected. Drag to select and copy text using the terminal's usual shortcut.
@@ -175,7 +190,7 @@ Check the entire inline block against the requested scope first. If it crosses t
 
 ## AI assistance
 
-Ask directly for help at the step where you need it. For example, “I ran the first check. Interpret this result and show me the next command. I'll run it.” Include the runbook path, inputs, and any limits. To change who leads, say what you are handing over and where the agent should stop. No prompt file or session restart is needed.
+Ask directly for help at the step where you need it. For example, “I ran the first check. Interpret this result and show me the next command. I'll run it.” Include the runbook path, inputs, and any limits. You can [hand work back](#change-who-leads-during-a-run) without a prompt file or session restart.
 
 See the [README](../README.md#use-the-skills) for Skill selection and [optional CLI examples](../README.md#start-codex-for-a-runbook). The agent resolves its own environment independently of the operator's shell variables.
 

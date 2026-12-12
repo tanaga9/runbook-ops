@@ -62,11 +62,23 @@ If `truncated` is true or `output` is null, obtain missing evidence with an auth
 
 ## Hand off work during a run
 
-Apply the operator's latest instructions to the affected decision, action, or verification, even within a Step. An answer resolves the pending choice and preserves the existing scope unless the operator explicitly changes it. A request to prepare a command leaves execution to the operator. If asked only to verify a change, check its effects without repeating it.
+Follow the latest request for the affected decision, action or verification, even within a Step. Keep the same session when sharing a terminal. **Join**, disconnecting and changes in client count leave the current delegation unchanged. A busy prompt or competing input still blocks submission.
 
-- When the operator takes over or a choice requires their judgment, pause the affected action and dependent work. In the conversation, identify the goal, target, verified results, and who acts next. Flag any operation already started or command still waiting at the prompt so the same action is performed only once.
-- Follow the runbook's defer or skip branch when its conditions apply. If the operator must decide or the documented criteria leave a choice unresolved, give the evidence and recommendation. Ask for the missing choice in interactive use. In non-interactive use, stop dependent work and report the unresolved choice and where to resume.
-- When work returns to you, check the actual target, effects of manual or pending work, and current prerequisites **before** applying an answer. If the target or evidence behind the choice changed, repeat the relevant check and resolve the choice again under the runbook's criteria. Resume at the first unfinished action within scope. Investigate uncertain outcomes before retrying.
+| Operator request | What to do |
+| --- | --- |
+| “I'll take over.” | Stop issuing new commands for that work, including retries and recovery. Pause dependent work and acknowledge the handoff promptly. |
+| “Prepare the next command.” | Show the command and its effects using confirmed inputs. If prerequisites are unclear, use an authorized check or request the missing evidence. If asked to place the line at the shared prompt, use `ops-input` and leave Enter to the operator. |
+| “Verify what I did.” | Check the actual effects within scope, report them and stop. Do not repeat the operation, apply fixes or advance to the next action. |
+| “Continue” or “Verify and continue.” | Recheck the work as described below. Resume at the first unfinished, authorized action within the existing limits unless explicitly changed. |
+
+At takeover, state the goal, target, verified results, pending work and who acts next. Distinguish these cases before anyone repeats an action.
+
+- **Already submitted.** A handoff does not cancel a command. Identify any in-flight operation immediately. For `ops-exec`, share both IDs and use [status checks](#execute-in-the-shared-shell) as permitted. Never interrupt it solely because the operator took over. Completion alone does not restart delegation.
+- **Waiting at the prompt.** Leave the line intact. Check whether the operator edited, ran or discarded it before submitting an equivalent command. Flag any pending line that could repeat a verified change. If the operator retains all commands, use their account of the result or requested inspection.
+
+An answer to a pending choice resolves only that choice. Continue within the existing delegation after rechecking the evidence. If a decision remains unresolved, pause dependent work and present the evidence and recommendation. Follow the documented defer or skip branch when applicable. Otherwise ask in interactive use or report the open choice and resumption point in non-interactive use.
+
+Before applying an answer or resuming, confirm the session if shared, the actual target, effects of manual or pending work, and current prerequisites. If the target or evidence changed, repeat the relevant check and resolve the choice again under the runbook's criteria. If the outcome remains uncertain, pause dependent work. Never replay a completed operation.
 
 ## Follow the procedure
 

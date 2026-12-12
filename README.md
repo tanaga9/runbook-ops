@@ -75,7 +75,9 @@ Describe the outcome in your own words. For an existing procedure, give its path
 | Delegate the whole procedure | run-runbook | “Run this through completion and verify the results.” |
 | Join a delegated run later | run-runbook | “Run this in one shared workspace. Tell me the session ID so I can join later.” |
 
-Start exploration with a goal, a draft, or a question about an existing step. Guidance and delegated execution use a `ready` runbook. You can hand work back at any point, for example “I made the change. Verify the result only.”
+Start exploration with a goal, a draft, or a question about an existing step. Guidance and delegated execution use a `ready` runbook.
+
+You can [change who leads](docs/runbook-usage.md#change-who-leads-during-a-run) in the same session. Joining to watch or disconnecting leaves the current instructions in effect. Say “I'll take over” to pause new commands. Later, ask “Verify the result only” or “Verify and continue up to the agreed limit.”
 
 You can [choose where commands run](docs/runbook-usage.md#choose-where-commands-run) or name an existing session. By default, Codex uses its own environment for independent work and keeps one shared shell when you want to join or later steps need the same shell state.
 
