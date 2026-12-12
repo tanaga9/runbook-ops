@@ -1,29 +1,54 @@
 # How a runbook grows
 
-runbook-ops is a workspace for people doing work whose procedure is still taking shape. Start with an outcome you care about and one action you can understand. AI can investigate and suggest what to try. Seeing the result helps you say what counts as success, often more precisely than you could at the outset. A runbook carries that understanding into the next run.
+Start with an outcome you care about and one action you can understand. Try it on a small example. Seeing the result often helps you explain why one choice works and another looks wrong. A runbook carries that reasoning into the next run.
+
+As the procedure matures, **people and AI can spend less time repeating work and more time on the decisions that still need judgment.** A script can take over a well-understood operation. The runbook keeps its purpose, effects, and checks visible to whoever leads the work.
 
 ## Who leads as the work becomes familiar?
 
-Leadership can change within one runbook, even within one step. Someone has to decide what outcome matters, choose an action, carry it out, and judge the result. These responsibilities can have different owners. The table shows how the same procedure might develop.
+Consider two questions for each step. **Who makes the judgment?** **Which operations can a script repeat and check reliably?**
 
-| As the runbook grows | Human-led work | AI-led work |
-| --- | --- | --- |
-| First attempts | Describe the goal, choose among trade-offs, and judge a concrete result. Explain what would make it acceptable. | Investigate the current state, suggest a small trial, and show the evidence behind each option. |
-| Repeated use | Review cases where a previous choice gives a surprising result. Decide whether the reason for an exception should apply next time. | Apply the documented criteria within the requested scope. Show where this case differs and what evidence would settle it. |
-| Mature use | Set the scope for this run. Retain decisions that depend on preference, policy, or the consequences of being wrong. | Carry delegated steps through verification. Follow the documented exception path when the evidence falls outside the criteria. |
+- **People** set the goal and the limits for this run. They retain choices that depend on preference, policy, or the consequences of being wrong.
+- **AI** can investigate unfamiliar cases, compare options, and explain uncertainty. Within the scope you delegate, it can apply the documented criteria, act, and verify the result.
+- **Scripts** carry out defined operations on explicit inputs. They check predictable conditions and flag exceptions for review.
 
-A procedure can be mature and remain largely human-led. For example, AI might gather all the evidence for a recurring decision while the operator keeps the final choice because the trade-off changes each time. In another step of the same runbook, both the choice and its verification may be routine enough to delegate together.
+A human or an agent can run the same script. Its availability grants no permission to act. Leadership can change within a step, even while the commands stay the same.
+
+## One task over time
+
+Suppose you prepare a weekly list of requests that need follow-up. You can recognize a useful list, but you are still working out which fields tell you what belongs on it.
+
+| Stage | Human | AI | Script |
+| --- | --- | --- | --- |
+| Exploration | Review a sample and point out that closed requests need no follow-up. | Compare examples to find a reliable status field. | Optional. A simple query can show the sample. |
+| Repeated use | Resolve borderline cases and explain which choices should carry forward. | Try the rule on another week, show mismatches, and propose a check. | Extract the same fields for comparison. |
+| Stabilization | Confirm which statuses to include, exclude, or set aside. | With permission, prepare the list and verify it against the source. | Apply the tested rules, flag unknown statuses, and account for every request ID. |
+| Mature use | Set this week's scope and decide whether an exception changes the rule. | Investigate unexpected results when needed. A routine week may need no AI involvement. | Produce the list and report any missing, duplicated, or unclassified IDs. |
+
+Different parts of the same runbook can be at different stages. Filtering may be routine while prioritizing the remaining requests stays human-led. A `ready` runbook can include a human decision and explain exactly when to ask for it. The stages need no separate tracking.
 
 ## How to decide what to hand over
 
-Consider a recurring task that produces a list for someone to act on. On the first run, the operator reviews the list and notices that closed items are irrelevant. AI can help establish which field identifies a closed item. Once the criterion holds across different examples, the runbook can say how to filter the list and how to check the result. On a later run, the operator can delegate both operations. If the source introduces an unfamiliar status, AI can show the affected items and return that classification decision to the operator.
+**Keep a decision human-led** when reasonable people could choose differently based on priorities the evidence cannot settle. AI can still gather the evidence and explain the trade-off.
 
-The runbook explains what evidence supports a choice, how to verify the result, and when to involve the operator. The request sets the scope for this run. For example, AI can prepare the list, the operator can edit it, and AI can then verify the result. If the goal, source data, or consequences change, revisit the affected decisions together. Other parts of the procedure may still be familiar enough to delegate.
+**Delegate to AI** when the runbook explains the evidence to use, the limits of the choice, and how to verify the outcome. You can delegate verification alone after making a change yourself.
+
+**Use a script** when the same inputs and rules reliably lead to the same action, failures are detectable, and maintaining the script saves work. A short command in the runbook may already be enough.
+
+## When an assumption changes
+
+Revisit a decision when the goal, evidence, or consequences change. Keep using the parts of the procedure whose assumptions still hold.
+
+This week the script lists eight open requests, excludes three closed ones, and flags one marked `pending_customer`. It verifies that each of the 12 source IDs appears exactly once across those groups. That check passes. The new status still needs a decision.
+
+You can ask AI to investigate what the new status means and decide for yourself whether to include the request. If the list must be complete before distribution, hold it until the choice is resolved. Then recheck the affected request and verify the list.
 
 ## What carries forward
 
-During execution, follow the agreed procedure and surface gaps as improvement proposals. During authoring, keep reasons that would change a future decision. A one-time preference can stay in the conversation. A recurring judgment belongs beside the relevant step. Where a rule and its checks have proved stable, a script can take over the repetition. A Skill can help reuse a procedure that still needs contextual judgment. A readable runbook can also remain the working form.
+During execution, flag a gap as an improvement proposal. During authoring, test a proposed rule against a matching case and a nearby exception. Keep one-time preferences in the conversation. Record a reusable decision and its rationale beside the affected step.
 
-Test the result on the next slightly different case. Can a person or AI who missed the original conversation tell which decisions they can make, what evidence to check, and when to hand a choice back? On the first run, success is an outcome the operator recognizes as useful. On later runs, it also means fewer repeated explanations and timely questions when something genuinely changes.
+A readable runbook can remain the working form. A Skill can help reuse an approach that still needs contextual judgment. A script can take over repetition once the rule and its checks have proved reliable.
+
+On the next run, can someone who missed the conversation explain the result, spot an exception, and know when to ask for help? Fewer repeated explanations and fewer manual checks of predictable results are useful signs of progress.
 
 See the [writing policy](../plugins/runbook-ops/references/runbook-policy.md) for how to capture these decisions and the [design](design.md) for how the workspace supports them.

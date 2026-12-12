@@ -31,7 +31,11 @@ For example, a request can delegate a single item. The Skill stops at that limit
 
 The shell provides optional workspace support. Model selection belongs to Codex invocation. `RUNBOOK_OPS_ROOT` identifies the shared checkout independently of the target project and shell working directory.
 
-In a human-led workspace, helpers prepare editable commands and the operator executes them. In AI-led execution, the agent follows the same decision criteria and verification steps within the delegated scope. See [how a runbook grows](concept.md).
+## Judgment and repeatable work
+
+Human-led and AI-led describe who leads a particular decision or action. Either can use a script for a predictable part of the work. The runbook explains when to use it, what it can change, how to check the result, and which exceptions need judgment. The script implements the repeatable operation and exposes evidence of success or failure.
+
+For example, an operator can run a check and delegate only the investigation of unmatched records. In another run, an agent can run the same check within the requested scope. Neither the existence of a script nor a successful check authorizes a subsequent change. See [how a runbook grows](concept.md).
 
 ## Shared terminal responsibilities
 
@@ -46,6 +50,8 @@ Use the shared terminal (ops-tmux) for joint inspection, interactive work, and h
 The runbook defines the decision criteria and verification steps. The operator sets the scope of delegation. The terminal keeps shell state across disconnects. It does not track runbook progress, schedule steps, or grant permission to execute. When resuming, check the target and any pending work before retrying.
 
 ## Workspace helpers
+
+In a human-led workspace, helpers prepare editable commands and the operator executes them. A prepared command can invoke a script. The operator can still review its target and effects before pressing Enter.
 
 An action menu is a workspace helper that uses interactive selection to prepare a command. A workspace can expose multiple action menus, and multiple workspaces can call the same menu implementation. Today, each cloud workspace advertises one short alias for its action menu.
 

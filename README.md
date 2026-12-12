@@ -1,8 +1,8 @@
 # runbook-ops
 
-runbook-ops helps people and AI work out a procedure together and decide which parts to delegate as it matures. On a first attempt, AI can lead the investigation while you judge whether the result meets your goal. On later runs, AI can carry familiar steps through verification within the scope you give it. You can keep a decision human-led whenever the outcome depends on your judgment.
+runbook-ops helps you turn a task you are still figuring out into a procedure you can repeat. You set the goal. AI can investigate options and carry out the steps you delegate. As rules become reliable, scripts can handle repetitive work and flag exceptions.
 
-A readable Markdown runbook gives the next operator the reasons behind a choice, the evidence to check, and the conditions for bringing a decision back to you. The terminal workspace supports hands-on work, and Codex can follow the same runbook for delegated steps. See [how a runbook grows](docs/concept.md).
+The Markdown runbook explains why a choice makes sense, how to check the result, and when to bring a decision back to you. You can run a script yourself, ask Codex to verify its output, or delegate the whole step. See [how a runbook grows](docs/concept.md).
 
 ## Choose how to start
 
@@ -160,7 +160,7 @@ Example request: “Use develop-runbook to review this proposal and improve the 
 
 ## Reference
 
-- [How a runbook grows](docs/concept.md) explains how people and AI share decisions as a procedure matures.
+- [How a runbook grows](docs/concept.md) shows how people, AI, and scripts share the work as a procedure matures.
 - [Usage](docs/runbook-usage.md): workspace settings and execution conventions.
 - [Design](docs/design.md): the small responsibility boundary.
 - [Policy](plugins/runbook-ops/references/runbook-policy.md): shared authoring rules.
