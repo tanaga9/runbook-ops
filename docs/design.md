@@ -17,6 +17,8 @@
 
 The three Skills serve different purposes. `explore-runbook` tests an uncertain assumption with the operator. `run-runbook` guides or executes a ready procedure, reports results, and records improvement proposals. In a separate authoring session, `develop-runbook` reviews [operator feedback](runbook-usage.md#share-feedback-after-a-run) from chat or a note alongside any relevant proposals. It reviews delegation and incorporates supported findings when asked to edit.
 
+All three Skills start from the same [shared rules](../plugins/runbook-ops/references/runbook-policy.md#shared-rules) for scope, decisions, and failures. Only `develop-runbook` needs the full policy. The other Skills link to additional guidance where a task calls for it.
+
 ## Where instructions belong
 
 An operator can follow the runbook directly or ask an agent for help in their own words. No sample file is required. When changing a rule, update the place that owns it.

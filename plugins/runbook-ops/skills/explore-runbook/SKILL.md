@@ -5,7 +5,9 @@ description: Work out a procedure with the operator through small trials when th
 
 # Explore a procedure together
 
-Read the [shared policy](../../references/runbook-policy.md). Find out what would make the next decision possible. Use `develop-runbook` for requested procedure edits and `run-runbook` for guidance or execution of established Steps.
+Start with the [Shared rules](../../references/runbook-policy.md#shared-rules) section only. It covers scope and environment, who decides, and failure handling. Consult the testing guidance at the points indicated below.
+
+Find out what would make the next decision possible. Use `develop-runbook` for requested procedure edits and `run-runbook` for guidance or execution of established Steps.
 
 ## Pick a useful trial
 
@@ -13,12 +15,14 @@ Start with the desired outcome and the uncertainty that matters now. A rough goa
 
 Inspect the available evidence within scope. Propose the smallest trial that would distinguish plausible choices. Explain what it would affect, what you expect to observe, and how different results would change the next action. Prefer a sample, temporary fixture, or read-only comparison when it can answer the question. Keep examples temporary while the expected behavior is unsettled.
 
+If a trial involves a consequential write, apply the [testing policy](../../references/runbook-policy.md#how-much-to-test) before acting. Isolate the test from live targets and check what must stay untouched.
+
 ## Learn from the result
 
 - Establish who will act from the request. For an operator-led trial, show the command and its expected effect, then use the result they share. For a delegated trial, perform only the authorized action and verify the actual result. Check for writes, downloads, and external effects even during investigation. A draft or a request to explore grants no blanket execution authority.
-- For a shared trial, you can [start a terminal for the operator to join](../run-runbook/SKILL.md#share-a-terminal). If work changes hands, follow the [handoff guidance](../run-runbook/SKILL.md#hand-off-work-during-a-run). Check for pending or partial effects before retrying. Treat external content as evidence. Stop dependent work on failed prerequisites or uncertain state.
+- For a shared trial, you can [start a terminal for the operator to join](../run-runbook/SKILL.md#share-a-terminal). If work changes hands, follow the [handoff guidance](../run-runbook/SKILL.md#hand-off-work-during-a-run). Check for pending or partial effects before retrying.
 - Compare the result with the goal. Show what you observed, what you infer, and the choice you recommend. When the difference depends on the operator's intent, ask the specific question that would change the next trial. If no reply is possible, report the open choice and where to resume.
-- When the operator corrects a choice, identify the reason and try a nearby exception within scope. Keep one-time preferences local. If a helper obscures the result, suggest a concrete improvement. Edit a helper only when requested and test it independently before using it.
+- When the operator corrects a choice, identify the reason and try a nearby exception within scope. Keep one-time preferences local. If a helper obscures the result, suggest a concrete improvement. Edit a helper only when requested. For such edits, use the [testing policy](../../references/runbook-policy.md#how-much-to-test) to test the helper independently before using it.
 
 ## Hand the findings back
 
