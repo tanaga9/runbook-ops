@@ -56,7 +56,7 @@ Each **Join** row shows the workspace, attached terminal count or `detached`, ag
 
 Pass `local`, `aws`, `azure`, or `salesforce` to start a fresh workspace directly in the checkout directory. The same controls apply to sessions started by a person or an agent.
 
-- **Leave and resume later.** Press Ctrl+D at the empty main workspace prompt to return just your terminal to the picker. With text on the line or a program running, Ctrl+D retains its usual meaning. You can also close the terminal window. Even the last client can disconnect. Use **Join** with the same session ID to resume.
+- **Leave and resume later.** Press Ctrl+D at the empty main workspace prompt to return just your terminal to the picker. With text on the line or a program running, Ctrl+D retains its usual meaning. You can also close the terminal window. Even the last client can disconnect. Use **Join** with the same session ID to resume, or [browse missed output](#browse-history-without-joining).
 - **Clean up a detached session.** Highlight its **Join** row and press Ctrl+X. Review the session and choose **End session**. Enter defaults to **Cancel**. The picker checks for attached terminals, pending input, and shell jobs before and after confirmation. If the workspace is busy, choose **Join** to review the work first. Ending the shell clears its variables.
 - **End the workspace for everyone.** Run `exit` at the workspace prompt. All connected terminals return to the picker.
 - **Close the picker.** Press Esc or Ctrl+D.
@@ -68,6 +68,16 @@ The launcher manages a private tmux pane. Use your normal shell and terminal sho
 An agent can run `"$RUNBOOK_OPS_ROOT/ops.command" --detach aws --title "Check staging identity"` without a terminal or `fzf`. Replace `aws` with any supported workspace, or omit it for Local. The optional title is visible in the picker and session metadata. Each call creates a new session. Read `session_id` from the JSON response and share the workspace and ID. Use the same local user, checkout, and session registry as the operator. The startup environment must allow the workspace shell to access the project, history, and session registry.
 
 Open `ops.command` and choose **Join** for the matching ID. Reopen the picker if the session started after the list appeared. Running `ops-leave` unregisters the shell and removes it from the picker. An unregistered shell closes when its last terminal disconnects.
+
+### Browse history without joining
+
+Open a separate terminal in the checkout. Find the workspace ID with `bin/ops-context` and open its retained screen and scrollback:
+
+```zsh
+bin/ops-history SESSION_ID
+```
+
+The snapshot includes output produced while you were disconnected. The pager (`less`) opens at the latest output. Use `?text` to search backward, `/text` to search forward, `g` to jump to the oldest line, and `q` to quit. While you read, the shared shell remains available. Run the command again to see newer output. If you pipe or redirect it, it writes the snapshot as text to stdout.
 
 ### Prepare commands in a workspace
 

@@ -134,11 +134,11 @@ def verified_pane(directory, session):
     return address, pane_id
 
 
-def read_pane(directory, session, history_lines=None):
+def read_pane(directory, session, start_line=None):
     address, pane_id = verified_pane(directory, session)
     capture = ["capture-pane", "-p", "-t", pane_id]
-    if history_lines is not None:
-        capture.extend(("-S", str(-history_lines)))
+    if start_line is not None:
+        capture.extend(("-S", start_line))
     output = tmux(address, *capture)
     if verified_pane(directory, session) != (address, pane_id):
         raise ValueError("The workspace changed during capture.")
@@ -193,6 +193,9 @@ def main():
         parser.description = "Insert one command line at an empty ops prompt without pressing Enter."
         parser.add_argument("session_id")
         parser.add_argument("command")
+    elif mode == "ops-history":
+        parser.description = "Browse a snapshot of a workspace's retained terminal history without joining it."
+        parser.add_argument("session_id")
     else:
         parser.add_argument("session_id", nargs="?")
     if mode == "ops-observe":
@@ -216,8 +219,22 @@ def main():
     if mode == "ops-input":
         input_prompt(directory, session, args.command)
         return
+    if mode == "ops-history":
+        output = read_pane(directory, session, start_line="-").encode("utf-8")
+        if sys.stdin.isatty() and sys.stdout.isatty():
+            subprocess.run(["less", "+G"], input=output, check=True)
+        else:
+            try:
+                sys.stdout.buffer.write(output)
+                sys.stdout.buffer.flush()
+            except BrokenPipeError:
+                # Discard buffered output if Python flushes again at exit.
+                with open(os.devnull, "wb") as sink:
+                    os.dup2(sink.fileno(), sys.stdout.fileno())
+        return
     if mode == "ops-observe":
-        output = read_pane(directory, session, args.history_lines).encode("utf-8")
+        start_line = None if args.history_lines is None else str(-args.history_lines)
+        output = read_pane(directory, session, start_line=start_line).encode("utf-8")
         if args.history_lines is not None and len(output) > OBSERVE_HISTORY_BYTE_LIMIT:
             print(f"Pane output truncated to the most recent {OBSERVE_HISTORY_BYTE_LIMIT // 1024} KiB.",
                   file=sys.stderr)

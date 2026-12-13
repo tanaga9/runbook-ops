@@ -29,13 +29,13 @@ CTRL_X = "\x18"
 class Terminal:
     """Drive fzf and tmux through a controlling terminal, without a terminal emulator."""
 
-    def __init__(self, root, env, *args):
+    def __init__(self, root, env, *args, command="./ops.command"):
         self.buffer = b""
         self.master, slave = os.openpty()
         try:
             fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 140, 0, 0))
             self.process = subprocess.Popen(
-                ["./ops.command", *args], cwd=root, env=env,
+                [command, *args], cwd=root, env=env,
                 stdin=slave, stdout=slave, stderr=slave, start_new_session=True,
                 preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0),
             )
@@ -123,8 +123,8 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, (args, result.stderr))
         return result.stdout
 
-    def terminal(self, *args):
-        terminal = Terminal(self.root, self.env, *args)
+    def terminal(self, *args, command="./ops.command"):
+        terminal = Terminal(self.root, self.env, *args, command=command)
         self.addCleanup(terminal.close)
         return terminal
 
@@ -234,6 +234,7 @@ class WorkspaceTest(unittest.TestCase):
         self.assertNotIn(sid, self.command(*launcher, "--list"))
         self.assertIn("pane", self.command(*launcher, "--join", sid, expect_error=True))
         self.command("bin/ops-observe", sid, expect_error=True)
+        self.command("bin/ops-history", sid, expect_error=True)
         self.command("bin/ops-input", sid, "print wrong-pane", expect_error=True)
         self.command("bin/ops-exec", sid, "print wrong-pane", expect_error=True)
         self.assertNotIn("wrong-pane", self.command("tmux", "-S", address, "capture-pane", "-p"))
@@ -267,6 +268,39 @@ class WorkspaceTest(unittest.TestCase):
         self.assertNotIn(oldest, capped.stdout.decode("utf-8"))
         self.assertIn("between 1 and 1000",
                       self.command(*observe, "--history-lines", "1001", expect_error=True))
+
+    def test_history_is_searchable_from_a_separate_terminal_without_joining(self):
+        sid = self.start()
+        self.execute(sid, "print earliest-line; print adjacent-line; print -l -- {1..1500}; print latest-line")
+        self.assertNotIn("\nearliest-line\n", self.command("bin/ops-observe", sid, "--history-lines", "1000"))
+        history = self.command("bin/ops-history", sid)
+        self.assertIn("\nearliest-line\nadjacent-line\n", history)
+        self.assertIn("\nlatest-line\n", history)
+
+        viewer = self.terminal("-fc", 'bin/ops-history "$1"; print -r -- "viewer-exit-$?"',
+                               "history-test", sid, command="/bin/zsh")
+        viewer.expect("latest-line")
+        viewer.expect("(END)")
+        viewer.send("?earliest-line\r")
+        viewer.expect("adjacent-line")
+        self.assertEqual(self.command("tmux", "-S", self.socket(sid), "display-message", "-p",
+                                      "#{session_attached}").strip(), "0")
+        running_output = self.execute(sid, "print workspace-continued")["output"]
+        self.assertEqual(running_output, "workspace-continued\n")
+
+        viewer.send("q")
+        viewer.expect("viewer-exit-0")
+        self.assertIn("\nworkspace-continued\n", self.command("bin/ops-history", sid))
+
+    def test_history_exits_quietly_when_the_output_pipe_closes(self):
+        sid = self.start()
+        read_fd, write_fd = os.pipe()
+        os.close(read_fd)
+        with os.fdopen(write_fd, "wb") as pipe:
+            result = subprocess.run(["bin/ops-history", sid], cwd=self.root, env=self.env,
+                                    stdin=subprocess.DEVNULL, stdout=pipe, stderr=subprocess.PIPE, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, b"")
 
     def test_exec_preserves_shell_state_and_isolates_results(self):
         sid = self.start()
