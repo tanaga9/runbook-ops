@@ -44,7 +44,7 @@ Announce the workspace, task and ID at the start so the operator can open `ops.c
 
 If the session disappears or its identity cannot be verified, stop dependent work. Reconcile pending actions and actual effects before resuming. Never silently create a replacement, assume shell state survived or replay earlier actions.
 
-Use `"$RUNBOOK_OPS_ROOT/bin/ops-input" SESSION_ID 'COMMAND'` for requested preparation. Leave review and Enter to the operator. Check the prompt before retrying an unconfirmed insertion. For requested inspection, use `bin/ops-observe SESSION_ID` for the visible pane and `bin/ops-last SESSION_ID` for the last recorded command. Neither identifies the result of a specific delegated command.
+Use `"$RUNBOOK_OPS_ROOT/bin/ops-input" SESSION_ID 'COMMAND'` for requested preparation. Leave review and Enter to the operator. Check the prompt before retrying an unconfirmed insertion. For requested inspection, use `bin/ops-observe SESSION_ID` for the visible pane and `bin/ops-last SESSION_ID` for the last recorded command. When you need earlier pane output, add `--history-lines N` using the smallest relevant range (1–1,000 lines) and check stderr for truncation. Use the command ID to retrieve the result of a specific delegated command.
 
 ### Execute in the shared shell
 

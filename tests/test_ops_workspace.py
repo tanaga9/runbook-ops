@@ -238,6 +238,36 @@ class WorkspaceTest(unittest.TestCase):
         self.command("bin/ops-exec", sid, "print wrong-pane", expect_error=True)
         self.assertNotIn("wrong-pane", self.command("tmux", "-S", address, "capture-pane", "-p"))
 
+    def test_observe_can_include_bounded_history_from_a_detached_workspace(self):
+        sid = self.start()
+        observe = ("bin/ops-observe", sid)
+        self.assertEqual(self.command("tmux", "-S", self.socket(sid), "display-message", "-p",
+                                      "#{history_limit}").strip(), "50000")
+        self.command("tmux", "-S", self.socket(sid), "send-keys", "-l",
+                     "printf '%0100d界\\n' {1..400}; print fixture-${:-ready}")
+        self.command("tmux", "-S", self.socket(sid), "send-keys", "Enter")
+        self.wait_for(lambda: PROMPT in self.command(*observe).partition("\nfixture-ready\n")[2],
+                      "workspace prompt did not return after the history fixture")
+        oldest = f"{1:0100d}界"
+        recent = f"{350:0100d}界"
+        newest = f"{400:0100d}界"
+        visible = self.command(*observe)
+        self.assertIn(newest, visible)
+        self.assertNotIn(recent, visible)
+        history = self.command(*observe, "--history-lines", "100")
+        self.assertIn(recent, history)
+        self.assertNotIn(oldest, history)
+        self.assertTrue(history.endswith(visible))
+
+        capped = subprocess.run([*observe, "--history-lines", "1000"], cwd=self.root,
+                                env=self.env, capture_output=True, check=True, timeout=20)
+        self.assertLessEqual(len(capped.stdout), 32 * 1024)
+        self.assertIn(b"truncated", capped.stderr)
+        self.assertIn(newest, capped.stdout.decode("utf-8"))
+        self.assertNotIn(oldest, capped.stdout.decode("utf-8"))
+        self.assertIn("between 1 and 1000",
+                      self.command(*observe, "--history-lines", "1001", expect_error=True))
+
     def test_exec_preserves_shell_state_and_isolates_results(self):
         sid = self.start()
         other = self.start()

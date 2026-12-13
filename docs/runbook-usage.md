@@ -97,8 +97,41 @@ Tell Codex the runbook, workspace, and session ID displayed at startup, or use t
 | `bin/ops-context SESSION_ID` | Workspace and process information for the selected session |
 | `bin/ops-last SESSION_ID` | Timing, working directory, and exit status of the last recorded command. Updated when the prompt returns. Exit status 130 is labeled interrupted. |
 | `bin/ops-observe SESSION_ID` | A snapshot of the visible tmux pane, including input currently on screen and visible nested-shell output. Supply the session ID even inside the workspace. |
+| `bin/ops-observe SESSION_ID --history-lines 100` | The visible pane plus up to 100 recent lines from tmux scrollback. |
 
-Pane snapshots omit scrollback. If a session or pane is unavailable, share the relevant lines manually.
+New workspaces keep up to 50,000 scrollback lines in tmux, including output while no terminal is attached. Each terminal app manages its own scrollback. Use **New** to pick up the tmux limit.
+
+Use the default pane snapshot for handoffs and request only the recent scrollback needed for a check. `--history-lines` accepts 1 to 1,000 lines above the visible pane. If that combined snapshot exceeds 32 KiB, stdout contains the most recent text and stderr reports the truncation. If a session or pane is unavailable, share the relevant lines manually.
+
+tmux scrollback is available while the workspace is running. To save the currently retained pane text for later, run `(umask 077; set -o noclobber; tmux capture-pane -p -S - -t "$TMUX_PANE" > ./workspace-output.txt)` inside the workspace. For a long command whose full output you need, save its output to a file during execution.
+
+For a continuous transcript, paste this block at the shared workspace prompt before starting the work. It creates a new private file in your home directory and reports its path after confirming that output reached it. The file can contain terminal escape sequences. Stop recording with `tmux pipe-pane -t "$TMUX_PANE"`.
+
+```zsh
+(
+  transcript=$(mktemp "$HOME/workspace-output.XXXXXXXX") || exit 1
+  pipe_command="exec /bin/cat >> ${(qq)transcript}"
+  pipe_command=${pipe_command//\#/##}
+  start_result=$(tmux if-shell -F -t "$TMUX_PANE" '#{pane_pipe}' \
+    'display-message -p busy' "pipe-pane -t $TMUX_PANE ${(qqq)pipe_command}") || exit 1
+  if [[ $start_result == busy ]]; then
+    rm -f -- "$transcript"
+    print -u2 'This pane already has an active pipe. Keep it running or stop it before starting another transcript.'
+    exit 1
+  fi
+
+  print -r -- 'Checking transcript output...'
+  for attempt in {1..20}; do
+    if [[ -s $transcript && $(tmux display-message -p -t "$TMUX_PANE" '#{pane_pipe}') == 1 ]]; then
+      print -r -- "Recording to $transcript"
+      exit 0
+    fi
+    sleep 0.05
+  done
+  print -u2 -r -- "Could not confirm recording to $transcript"
+  exit 1
+)
+```
 
 Session files are private to the local user under `${XDG_STATE_HOME:-$HOME/.local/state}/runbook-ops/sessions`. Session metadata contains no shell command text or pane output. `tmux_backed` indicates that the workspace registered a pane. `process_live: true` means the recorded PID, start time, and TTY still match. `false` means the process is gone or the identity changed, and `null` means verification was unavailable. A matching process can have replaced its shell. Run `ops-leave` before replacing the shell with `exec` to clear the session record.
 

@@ -16,6 +16,8 @@ import sys
 CHECKOUT = Path(__file__).resolve().parents[1]
 SESSION_ID = re.compile(r"session\.[A-Za-z0-9]{12}\Z")
 OPS_SOCKET = re.compile(r"/tmp/runbook-ops\.[A-Za-z0-9]{8}/socket\Z")
+OBSERVE_HISTORY_LINE_LIMIT = 1000
+OBSERVE_HISTORY_BYTE_LIMIT = 32 * 1024
 
 
 def read_fields(path, count):
@@ -132,9 +134,12 @@ def verified_pane(directory, session):
     return address, pane_id
 
 
-def read_pane(directory, session):
+def read_pane(directory, session, history_lines=None):
     address, pane_id = verified_pane(directory, session)
-    output = tmux(address, "capture-pane", "-p", "-t", pane_id)
+    capture = ["capture-pane", "-p", "-t", pane_id]
+    if history_lines is not None:
+        capture.extend(("-S", str(-history_lines)))
+    output = tmux(address, *capture)
     if verified_pane(directory, session) != (address, pane_id):
         raise ValueError("The workspace changed during capture.")
     return output
@@ -190,9 +195,16 @@ def main():
         parser.add_argument("command")
     else:
         parser.add_argument("session_id", nargs="?")
+    if mode == "ops-observe":
+        parser.description = "Read the visible ops pane and optionally its recent scrollback."
+        parser.add_argument("--history-lines", type=int, metavar="N",
+                            help=f"Include up to N recent scrollback lines (1-{OBSERVE_HISTORY_LINE_LIMIT}).")
     args = parser.parse_args(sys.argv[2:])
-    if mode == "ops-observe" and args.session_id is None:
-        parser.error("supply the session ID of the pane to read")
+    if mode == "ops-observe":
+        if args.session_id is None:
+            parser.error("supply the session ID of the pane to read")
+        if args.history_lines is not None and not 1 <= args.history_lines <= OBSERVE_HISTORY_LINE_LIMIT:
+            parser.error(f"--history-lines must be between 1 and {OBSERVE_HISTORY_LINE_LIMIT}")
     session_id = args.session_id or os.environ.get("OPS_SESSION_ID")
     if session_id is None and mode == "ops-context":
         print(json.dumps([session for _, session in sessions()], indent=2))
@@ -205,7 +217,13 @@ def main():
         input_prompt(directory, session, args.command)
         return
     if mode == "ops-observe":
-        sys.stdout.buffer.write(read_pane(directory, session).encode("utf-8"))
+        output = read_pane(directory, session, args.history_lines).encode("utf-8")
+        if args.history_lines is not None and len(output) > OBSERVE_HISTORY_BYTE_LIMIT:
+            print(f"Pane output truncated to the most recent {OBSERVE_HISTORY_BYTE_LIMIT // 1024} KiB.",
+                  file=sys.stderr)
+            # The byte cutoff may fall inside a UTF-8 character.
+            output = output[-OBSERVE_HISTORY_BYTE_LIMIT:].decode("utf-8", errors="ignore").encode("utf-8")
+        sys.stdout.buffer.write(output)
         return
     if mode == "ops-last":
         session["operation"] = read_operation(directory)
