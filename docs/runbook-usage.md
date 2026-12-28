@@ -105,13 +105,26 @@ Tell Codex the runbook, workspace, and session ID displayed at startup, or use t
 | Command | Result |
 | --- | --- |
 | `bin/ops-context SESSION_ID` | Workspace and process information for the selected session |
+| `bin/ops-context --state SESSION_ID` | Also check the prompt, attached clients and tmux mode from a separate shell. Requires an explicit ID and a verified live process. |
 | `bin/ops-last SESSION_ID` | Timing, working directory, and exit status of the last recorded command. Updated when the prompt returns. Exit status 130 is labeled interrupted. Standalone calls to `ops-context`, `ops-last`, `ops-observe` and `ops-history` at the workspace prompt preserve the prior result. Helpers and compound commands update it. |
 | `bin/ops-observe SESSION_ID` | A snapshot of the visible tmux pane, including input currently on screen and visible nested-shell output. Supply the session ID even inside the workspace. |
 | `bin/ops-observe SESSION_ID --history-lines 100` | The visible pane plus up to 100 recent lines from tmux scrollback. |
 
+For a handoff, start with `--state` to check for pending work without reading terminal output or the line being edited. `attached_clients` counts connected terminals. `pane_in_mode` is true in a tmux mode such as copy mode, which blocks `ops-exec`. The snapshot never reserves the prompt or changes delegation.
+
+| `prompt_state` | What to do |
+| --- | --- |
+| `idle` | The main prompt was empty with no jobs. Input and execution still run their own checks. |
+| `editing` | A line is waiting. Leave it intact and confirm who will handle it. Check again afterward for any jobs. |
+| `suspended` or `jobs` | The shell has a stopped job or other jobs. The operator can inspect them with `jobs`. |
+| `busy` | Wait for the editor or coordinate with the operator. Older sessions can report this for any busy prompt. |
+| `unavailable` | The main prompt did not provide a usable reply. A command may be running. Check a known command ID with `ops-exec --status` before considering a retry. |
+
+If `--state` exits with an error, check the reported cause before proceeding. For a missing context record, list available sessions with `bin/ops-context` from a separate shell. For a permission error, check whether the caller can access the workspace's prompt socket.
+
 New workspaces keep up to 50,000 scrollback lines in tmux, including output while no terminal is attached. Each terminal app manages its own scrollback. Use **New** to pick up the tmux limit.
 
-Use the default pane snapshot for handoffs and request only the recent scrollback needed for a check. `--history-lines` accepts 1 to 1,000 lines above the visible pane. If that combined snapshot exceeds 32 KiB, stdout contains the most recent text and stderr reports the truncation. If a session or pane is unavailable, share the relevant lines manually.
+When you need visible output, use the default pane snapshot and request only the recent scrollback needed for a check. `--history-lines` accepts 1 to 1,000 lines above the visible pane. If that combined snapshot exceeds 32 KiB, stdout contains the most recent text and stderr reports the truncation. If a session or pane is unavailable, share the relevant lines manually.
 
 tmux scrollback is available while the workspace is running. To save the currently retained pane text for later, run `(umask 077; set -o noclobber; tmux capture-pane -p -S - -t "$TMUX_PANE" > ./workspace-output.txt)` inside the workspace. For a long command whose full output you need, save its output to a file during execution.
 

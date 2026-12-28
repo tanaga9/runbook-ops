@@ -66,6 +66,8 @@ If `helper_reload_failed` is true, previous helper definitions remained active. 
 
 Follow the latest request for the affected decision, action or verification, even within a Step. Keep the same session when sharing a terminal. **Join**, disconnecting and changes in client count leave the current delegation unchanged. A busy prompt or competing input still blocks submission.
 
+When resuming or diagnosing a busy workspace, use `"$RUNBOOK_OPS_ROOT/bin/ops-context" --state SESSION_ID` from outside the session to check for pending work without reading the screen. Preserve `editing` input and leave `jobs`, `suspended` jobs and tmux modes (`pane_in_mode`) to the operator. For `busy` or `unavailable`, check any known command ID or coordinate before submitting work. An `idle` prompt says nothing about whether an earlier action succeeded. Inspect pane text only when needed and authorized.
+
 | Operator request | What to do |
 | --- | --- |
 | “I'll take over.” | Stop issuing new commands for that work, including retries and recovery. Pause dependent work and acknowledge the handoff promptly. |

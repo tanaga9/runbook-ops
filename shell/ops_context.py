@@ -28,10 +28,18 @@ def read_fields(path, count):
 
 
 def read_session(directory):
-    info = directory.lstat()
+    try:
+        info = directory.lstat()
+    except FileNotFoundError as error:
+        raise ValueError(f"Session {directory.name} was not found. Check the registry and run ops-context.") from error
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
         raise ValueError("Session directory is not private to the current user.")
-    checkout, workspace, pid, tty, identity = read_fields(directory / "context", 5)
+    try:
+        checkout, workspace, pid, tty, identity = read_fields(directory / "context", 5)
+    except FileNotFoundError as error:
+        raise ValueError(
+            f"Session {directory.name} has no context record. Check available sessions with ops-context."
+        ) from error
     if checkout != str(CHECKOUT) or not pid.isdecimal() or int(pid) < 1:
         raise ValueError("Session does not belong to this checkout or has invalid identity.")
     process_live = None
@@ -61,6 +69,13 @@ def read_session(directory):
         "process_live": process_live,
         "tmux_backed": (directory / "pane").is_file(),
     }
+
+
+def require_live(session):
+    if session["process_live"] is False:
+        raise ValueError("The workspace ended or its process identity changed. Check ops-context before continuing.")
+    if session["process_live"] is not True:
+        raise ValueError("Cannot verify the workspace process. Check /bin/ps access in the workspace and caller.")
 
 
 def read_operation(directory):
@@ -159,18 +174,40 @@ def prompt_request(address, payload):
         try:
             connection.connect(str(address.with_name("prompt")))
         except (FileNotFoundError, ConnectionRefusedError) as error:
-            raise ValueError("The workspace prompt is unavailable. Wait for its main prompt or reopen the workspace.") from error
+            raise ValueError("The main prompt is unavailable. Check pending work before retrying in this session.") from error
         connection.sendall(payload)
         connection.shutdown(socket.SHUT_WR)
         with connection.makefile("rb") as response:
             return response.read(16)
 
 
+def workspace_state(directory, session):
+    """Check a single workspace without capturing the pane or the edit buffer."""
+    require_live(session)
+    address, pane_id = verified_pane(directory, session)
+    clients, mode = tmux(address, "display-message", "-p", "-t", pane_id,
+                         "#{session_attached} #{pane_in_mode}").split()
+    try:
+        response = prompt_request(address, b"idle\n")
+    except PermissionError as error:
+        raise PermissionError("Permission denied accessing the workspace prompt socket.") from error
+    except (ConnectionError, TimeoutError, ValueError):
+        # The socket closes whenever the main editor leaves the prompt.
+        response = None
+    if verified_pane(directory, session) != (address, pane_id):
+        raise ValueError("The workspace changed during the state check.")
+    states = (b"idle", b"editing", b"jobs", b"suspended", b"busy")
+    return {
+        "attached_clients": int(clients),
+        "pane_in_mode": bool(int(mode)),
+        "prompt_state": response.decode() if response in states else "unavailable",
+    }
+
+
 def input_prompt(directory, session, command):
     if not command.strip() or not command.isprintable() or len(command.encode("utf-8")) > 4096:
         raise ValueError("Supply one printable command line of at most 4096 bytes.")
-    if session["process_live"] is not True:
-        raise ValueError("Could not verify that the workspace process is live.")
+    require_live(session)
     with prompt_access(directory):
         address, _ = verified_pane(directory, session)
         try:
@@ -178,7 +215,7 @@ def input_prompt(directory, session, command):
         except (TimeoutError, ConnectionError) as error:
             raise ValueError("Could not confirm input. Check the workspace prompt before retrying.") from error
     if result == b"busy":
-        raise ValueError("The workspace prompt is busy. Wait for an idle, empty main prompt.")
+        raise ValueError("The prompt is busy. Leave pending input intact and wait for an empty main prompt.")
     if result == b"invalid":
         raise ValueError("The workspace rejected the command line.")
     if result != b"inserted":
@@ -198,11 +235,16 @@ def main():
         parser.add_argument("session_id")
     else:
         parser.add_argument("session_id", nargs="?")
+    if mode == "ops-context":
+        parser.add_argument("--state", action="store_true",
+                            help="Check clients, pane mode and prompt state for one explicit session ID.")
     if mode == "ops-observe":
         parser.description = "Read the visible ops pane and optionally its recent scrollback."
         parser.add_argument("--history-lines", type=int, metavar="N",
                             help=f"Include up to N recent scrollback lines (1-{OBSERVE_HISTORY_LINE_LIMIT}).")
     args = parser.parse_args(sys.argv[2:])
+    if mode == "ops-context" and args.state and not args.session_id:
+        parser.error("supply an explicit session ID from ops-context for --state")
     if mode == "ops-observe":
         if args.session_id is None:
             parser.error("supply the session ID of the pane to read")
@@ -216,6 +258,8 @@ def main():
         parser.error("supply a session ID from ops-context")
     directory = session_registry() / session_id
     session = read_session(directory)
+    if mode == "ops-context" and args.state:
+        session.update(workspace_state(directory, session))
     if mode == "ops-input":
         input_prompt(directory, session, args.command)
         return

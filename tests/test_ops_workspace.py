@@ -145,6 +145,9 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(data["session_id"], sid)
         return data
 
+    def state(self, sid):
+        return json.loads(self.command("bin/ops-context", "--state", sid))
+
     def stop_workspaces(self):
         # Only target sockets registered in this test's private directory.
         for pane in self.registry.glob("session.*/pane"):
@@ -225,6 +228,63 @@ class WorkspaceTest(unittest.TestCase):
         self.wait_for(lambda: marker.exists() and marker.stat().st_size, "prepared command did not run")
         self.assertEqual(marker.read_text(), "approved\n")
 
+    def test_context_state_checks_one_prompt_without_reading_or_changing_input(self):
+        sid = self.start()
+        self.assertIn("session ID", self.command("bin/ops-context", "--state", expect_error=True))
+        original = json.loads(self.command("bin/ops-context", sid))
+        self.assertNotIn("prompt_state", original)
+        self.assertEqual(self.state(sid), dict(original, attached_clients=0, pane_in_mode=False,
+                                               prompt_state="idle"))
+        self.command("bin/ops-input", sid, "print private-input")
+        terminal = self.terminal()
+        terminal.select_session(sid)
+        terminal.expect("print private-input")
+        snapshot = self.state(sid)
+        self.assertEqual(snapshot["prompt_state"], "editing")
+        self.assertEqual(snapshot["attached_clients"], 1)
+        self.assertNotIn("private-input", json.dumps(snapshot))
+        self.assertEqual(json.loads(self.command("bin/ops-context", sid)), original)
+        self.assertIn("print private-input", self.command("bin/ops-observe", sid))
+
+    def test_state_reports_prompt_permission_denied(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can bypass socket permissions")
+        sid = self.start()
+        prompt = self.socket(sid).with_name("prompt")
+        mode = prompt.stat().st_mode & 0o777
+        prompt.chmod(0)
+        try:
+            error = self.command("bin/ops-context", "--state", sid, expect_error=True)
+            self.assertIn("Permission denied", error)
+            self.assertIn("prompt", error)
+        finally:
+            prompt.chmod(mode)
+        self.assertEqual(self.state(sid)["prompt_state"], "idle")
+
+    def test_missing_context_record_reports_incomplete_session(self):
+        sid = "session.partial00000"
+        (self.registry / sid).mkdir(mode=0o700, parents=True)
+        error = self.command("bin/ops-context", "--state", sid, expect_error=True)
+        self.assertIn(sid, error)
+        self.assertIn("context record", error)
+        self.assertIn("ops-context", error)
+        self.assertEqual(json.loads(self.command("bin/ops-context")), [])
+
+    def test_workspace_errors_distinguish_missing_and_unverified_sessions(self):
+        sid = self.start()
+        context = self.registry / sid / "context"
+        fields = context.read_bytes().split(b"\0")
+        fields[4] = b""
+        context.write_bytes(b"\0".join(fields))
+        self.assertIsNone(json.loads(self.command("bin/ops-context", sid))["process_live"])
+        self.assertIn("/bin/ps", self.command("bin/ops-context", "--state", sid, expect_error=True))
+        for command in ("bin/ops-input", "bin/ops-exec"):
+            self.assertIn("/bin/ps", self.command(command, sid, "print unexpected", expect_error=True))
+        fields[4] = b"different process"
+        context.write_bytes(b"\0".join(fields))
+        self.assertIn("identity changed", self.command("bin/ops-exec", sid, "true", expect_error=True))
+        self.assertIn("ops-context", self.command("bin/ops-context", "session.missing00000", expect_error=True))
+
     def test_mismatched_pane_cannot_be_joined_observed_or_sent_input(self):
         sid = self.start()
         pane = self.registry / sid / "pane"
@@ -233,6 +293,7 @@ class WorkspaceTest(unittest.TestCase):
         launcher = ("python3", "shell/ops_launcher.py")
         self.assertNotIn(sid, self.command(*launcher, "--list"))
         self.assertIn("pane", self.command(*launcher, "--join", sid, expect_error=True))
+        self.assertIn("pane", self.command("bin/ops-context", "--state", sid, expect_error=True))
         self.command("bin/ops-observe", sid, expect_error=True)
         self.command("bin/ops-history", sid, expect_error=True)
         self.command("bin/ops-input", sid, "print wrong-pane", expect_error=True)
@@ -401,8 +462,10 @@ class WorkspaceTest(unittest.TestCase):
         sid = self.start()
         address = self.socket(sid)
         self.command("tmux", "-S", address, "copy-mode")
+        self.assertTrue(self.state(sid)["pane_in_mode"])
         error = self.command("bin/ops-exec", sid, "print unexpected > ran", expect_error=True)
         self.assertIn("busy", error)
+        self.assertIn(f"ops-context --state {sid}", error)
         mode = self.command("tmux", "-S", address, "display-message", "-p", "#{pane_in_mode}")
         self.assertEqual(mode.strip(), "1")
         self.assertFalse(list((self.registry / sid).glob("exec.*")))
@@ -501,6 +564,7 @@ exec "$HOME/tools/tmux" "$@"
         operation = json.loads(self.command("bin/ops-last", sid))["operation"]
         self.assertEqual(operation["state"], "unknown")
         self.assertIsNone(operation["exit_code"])
+        self.assertEqual(self.state(sid)["prompt_state"], "suspended")
         self.assertFalse((self.root / "resumed").exists())
         self.command("tmux", "-S", address, "send-keys", "fg", "Enter")
         self.wait_for(lambda: (self.root / "resumed").exists() and address.with_name("prompt").is_socket(),
@@ -619,6 +683,7 @@ exec "$HOME/tools/tmux" "$@"
         picker = self.terminal()
         self.command("tmux", "-S", address, "send-keys", "cat", "Enter")
         self.wait_for(lambda: not prompt.exists(), "cat did not start")
+        self.assertEqual(self.state(sid)["prompt_state"], "unavailable")
         picker.select_session(sid, CTRL_X)
         picker.expect("running jobs")
         self.command("bin/ops-input", sid, "print unexpected", expect_error=True)
@@ -637,6 +702,7 @@ exec "$HOME/tools/tmux" "$@"
         self.command("tmux", "-S", address, "send-keys", "sleep 30 & print $! > job.pid", "Enter")
         self.wait_for(lambda: (self.root / "job.pid").exists() and address.with_name("prompt").is_socket(),
                       "the prompt did not return after starting the background job")
+        self.assertEqual(self.state(sid)["prompt_state"], "jobs")
         self.assertIn("busy", self.command("bin/ops-exec", sid, "print unexpected", expect_error=True))
         picker = self.terminal()
         picker.select_session(sid, CTRL_X)

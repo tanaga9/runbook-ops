@@ -77,6 +77,7 @@ An agent can start a shared shell before anyone connects. The session ID identif
 | Signal | What it tells you | What to verify separately |
 | --- | --- | --- |
 | `Join`, attached count, or `detached` | Which shell is available and how many terminal clients are connected | Whether an agent is still working or expects to use the session |
+| `ops-context --state` | Current tmux mode, attached clients and the main editor's response to the picker's idle check | Who may act next and whether a pending action took effect |
 | Successful `ops-input` | One editable line reached the prompt | The operator reviews it and presses Enter to execute it |
 | Completed `ops-exec` | The specific command returned to the prompt with an exit code and captured output | Whether the runbook's success criteria hold |
 | `ops-last` or `ops-observe` | The last recorded command result or the visible pane | Whether the intended change actually happened |

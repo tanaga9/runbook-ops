@@ -11,14 +11,14 @@ import time
 
 from ops_capture import OUTPUT_LIMIT
 from ops_context import (
-    SESSION_ID, prompt_access, prompt_request, read_session, session_registry, verified_pane,
+    SESSION_ID, prompt_access, prompt_request, read_session, require_live, session_registry, verified_pane,
 )
 
 
 COMMAND_ID = re.compile(r"[0-9a-f]{32}")
 
 
-def submit(address, command):
+def submit(address, command, session_id):
     if not command.strip() or not command.isprintable() or len(command.encode()) > 4096:
         raise ValueError("Supply one printable command line of at most 4096 bytes.")
     command_id = secrets.token_hex(16)
@@ -28,7 +28,7 @@ def submit(address, command):
     except OSError as error:
         raise ValueError(f"Unconfirmed command {command_id}. Check --status before retrying.") from error
     if response == b"busy":
-        raise ValueError("Workspace busy. Leave copy mode and wait for an empty prompt with no jobs or pending input.")
+        raise ValueError(f"Workspace busy. Check pane mode, pending input or jobs with ops-context --state {session_id}")
     if response == b"invalid":
         raise ValueError("Execution rejected. Check workspace support and the editor's wake key binding.")
     if response != b"accepted":
@@ -88,13 +88,12 @@ def main():
         parser.error("supply an explicit session ID from ops-context")
     directory = session_registry() / args.session_id
     session = read_session(directory)
-    if session["process_live"] is not True:
-        raise ValueError("Could not verify that the workspace process is live.")
+    require_live(session)
     with prompt_access(directory):
         address, _ = verified_pane(directory, session)
         command_id = args.status
         if command_id is None:
-            command_id = submit(address, args.command)
+            command_id = submit(address, args.command, args.session_id)
     # Never hold the picker/input lock while the command runs.
     result = wait_for_result(directory, command_id, timeout, acknowledged=args.status is None)
     print(json.dumps(result, ensure_ascii=False))

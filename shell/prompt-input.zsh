@@ -61,9 +61,16 @@ function _ops_prompt_input_receive() {
         # tmux's Ctrl+D query is distinct from printable ops-input requests.
         if (( empty )); then result=detach; else result=forward; fi
       elif [[ $text == $'idle\n' ]]; then
-        # The picker can check for pending work without reading the command line.
+        # Only "idle" permits shutdown. Give ops-context a reason for a busy
+        # prompt without exposing input or job text.
         result=busy
-        if (( empty && PENDING == 0 && KEYS_QUEUED_COUNT == 0 && ${#jobstates} == 0 )); then
+        if [[ -n $BUFFER ]]; then
+          result=editing
+        elif [[ -n ${(M)jobstates:#suspended:*} ]]; then
+          result=suspended
+        elif (( ${#jobstates} )); then
+          result=jobs
+        elif (( empty && PENDING == 0 && KEYS_QUEUED_COUNT == 0 )); then
           result=idle
         fi
       elif [[ $text == 'exec '*$'\n'* ]]; then
