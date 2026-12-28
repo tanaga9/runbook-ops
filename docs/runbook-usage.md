@@ -98,7 +98,32 @@ Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or
 
 When you or an agent add, edit, or remove files under `workspaces/<workspace>/functions/`, the active shell checks for changes before running each command line. The next command can use the updated helpers even if the prompt was already open during the edit. Joining alone leaves the shell untouched. An update never rewrites a prepared command or interrupts a running one.
 
-If any helper fails to load, the shell reports the error and keeps the previous definitions. It tries again on the next command. Use `ops-reload` to force a reload manually. A manual reload clears any command waiting to be inserted at the next prompt. Choose **New** for changes to shell startup files, shared shell code, or tmux settings.
+If a shared workspace helper fails to load, the shell reports the error and keeps the previous definitions. It tries again on the next command. Use `ops-reload` to force a reload manually. A manual reload clears any command waiting to be inserted at the next prompt. Choose **New** for changes to shell startup files, shared shell code, or tmux settings.
+
+### Load project helpers
+
+Keep project-specific commands in the target repository. For example, save this zsh function body as `ops/functions/ops-project-status` in a Git checkout.
+
+```zsh
+emulate -L zsh
+(( $# == 0 )) || { print -u2 'Usage: ops-project-status'; return 2; }
+ops-prepare git -C "$_ops_project_root" status --short
+```
+
+Open a workspace with `"$RUNBOOK_OPS_ROOT/ops.command" local` or use an existing workspace. Review all `ops-*` files in the project's `ops/functions/` before loading. Helpers run with your shell's permissions when called. Syntax checks cannot establish trust.
+
+```zsh
+ops-load "$HOME/repos/project-a"
+ops-load
+ops-project-status
+```
+
+Run each line separately. Check the project path and available names before calling a helper. Review the prepared Git command and press Enter to execute or Ctrl+C to discard. The shell variable `$_ops_project_root` holds the absolute project path. Loading leaves the working directory and `RUNBOOK_OPS_ROOT` unchanged.
+
+- **Update or switch.** Review the files and run `ops-load PROJECT_DIRECTORY` again. Only one project is active per shared session. Changing directories, joining, editing files and `ops-reload` leave its definitions untouched.
+- **Failed load.** Stop and check `ops-load` before continuing. The prior project remains active. Supply at least one regular file named `ops-project-<action>`. Avoid symlinks in `ops/`, `ops/functions/` and the helper files. Names must be free of conflicts with shell functions, aliases and executables on the current `PATH`.
+- **Manual changes.** If you redefine a project function with a different body, `ops-load` stops listing it and refuses to overwrite it. Rename the incoming helper or resolve the conflict in the shell before loading again.
+- **Remove.** Run `ops-load --clear` to remove project helpers for everyone in the session. Shared workspace helpers remain available. Both `--clear` and `ops-leave` preserve manually changed project functions. A new session starts without a project.
 
 ### Ask for a session summary
 

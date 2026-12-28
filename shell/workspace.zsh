@@ -12,6 +12,8 @@ function _ops_workspace_enter() {
   esac
   typeset -ga _ops_workspace_functions=()
   typeset -gA _ops_workspace_sources=()
+  typeset -gA _ops_project_functions=()
+  typeset -g _ops_project_root=''
   zmodload zsh/parameter || return 1
   ops-reload || return 1
   preexec_functions+=(_ops_refresh_helpers)
@@ -28,13 +30,14 @@ function _ops_workspace_enter() {
     print -r -- "Workspace: $_ops_workspace"
     print -u2 'Session metadata unavailable. Share selected output manually.'
   fi
-  print -r -- "Prepare a command with ${_ops_workspace_menu:-a workspace helper}. Helpers refresh automatically before commands."
+  print -r -- "Prepare a command with ${_ops_workspace_menu:-a workspace helper}. Shared helpers refresh automatically before commands."
 }
 
 function _ops_workspace_leave() {
   [[ -n "${_ops_workspace-}" ]] || return 0
   local name
-  for name in "${_ops_workspace_functions[@]}"; do
+  _ops_prune_project_functions
+  for name in "${_ops_workspace_functions[@]}" "${(@k)_ops_project_functions}"; do
     unfunction -- "$name"
   done
   _ops_workspace_functions=()
@@ -52,6 +55,7 @@ function _ops_workspace_leave() {
   _ops_metadata_leave
   preexec_functions=("${(@)preexec_functions:#_ops_refresh_helpers}")
   unset _ops_workspace _ops_workspace_menu _ops_prepared _ops_workspace_functions _ops_workspace_sources
+  unset _ops_project_root _ops_project_functions
 }
 
 function _ops_insert_prepared() {
@@ -111,29 +115,99 @@ function _ops_refresh_helpers() {
 
 function ops-reload() {
   emulate -L zsh
+  [[ -n "${_ops_workspace-}" ]] || { print -u2 'No active ops workspace.'; return 1; }
+  _ops_load_helpers "$RUNBOOK_OPS_ROOT/workspaces/$_ops_workspace/functions" "$_ops_workspace" "${1-}"
+}
+
+# A function removed or redefined in the shell no longer belongs to the loader.
+function _ops_prune_project_functions() {
+  emulate -L zsh
+  local name
+  for name in "${(@k)_ops_project_functions}"; do
+    if (( ! ${+functions[$name]} )) || [[ ${functions[$name]} != "${_ops_project_functions[$name]}" ]]; then
+      unset "_ops_project_functions[$name]"
+    fi
+  done
+}
+
+function ops-load() {
+  emulate -L zsh
+  [[ -n "${_ops_workspace-}" ]] || { print -u2 'No active ops workspace.'; return 1; }
+  if (( $# > 1 )) || [[ ${1-.} == (''|-*) && $1 != --clear ]]; then
+    print -u2 'Usage: ops-load [PROJECT_DIRECTORY | --clear]'
+    return 2
+  fi
+  _ops_prune_project_functions
+  if [[ ${1-} == --clear ]]; then
+    _ops_prepared=''
+    (( ! ${#_ops_project_functions} )) || unfunction -- "${(@k)_ops_project_functions}"
+    _ops_project_functions=()
+    _ops_project_root=''
+  elif (( $# )); then
+    _ops_prepared=''
+    local root=${1:P}
+    if [[ ! -d $1 || -L $root/ops || -L $root/ops/functions ]]; then
+      print -u2 -r -- "Expected a project directory with a non-symlink ops/functions: $1"
+      return 1
+    fi
+    _ops_load_helpers "$root/ops/functions" project || return 1
+    _ops_project_root=$root
+  fi
+  if [[ -n $_ops_project_root ]]; then
+    local -a names=("${(@ok)_ops_project_functions}")
+    print -r -- "Project: $_ops_project_root"
+    print -r -- "Available: ${(j:, :)names:-none}"
+  else
+    print 'No project helpers loaded.'
+  fi
+}
+
+# Project code is read only on an explicit load. Only workspace helpers
+# participate in the preexec content cache and menu alias.
+function _ops_load_helpers() {
+  emulate -L zsh
   setopt extendedglob
   unsetopt aliases
-  [[ -n "${_ops_workspace-}" ]] || { print -u2 'No active ops workspace.'; return 1; }
-  local directory="$RUNBOOK_OPS_ROOT/workspaces/$_ops_workspace/functions"
+  local directory=$1 scope=$2 mode=${3-}
   local file name body
+  local -a previous candidates
   local -A replacements sources
-  local -i changed=0
-  [[ -d "$directory" ]] || { print -u2 "Workspace functions directory is missing: $directory"; return 1; }
+  local -i changed=0 project=0
+  [[ -d "$directory" ]] || { print -u2 -r -- "Missing functions directory: $directory"; return 1; }
+  if [[ $scope == project ]]; then
+    project=1
+    previous=("${(@k)_ops_project_functions}")
+    candidates=("$directory"/ops-*(N))
+    if (( ! ${#candidates} )); then
+      print -u2 -r -- "No project helpers found in $directory"
+      return 1
+    fi
+  else
+    previous=("${_ops_workspace_functions[@]}")
+    candidates=("$directory"/ops-*(N.))
+  fi
 
   # Compare contents without running a subprocess or relying on mtime resolution.
-  for file in "$directory"/ops-*(N.); do
+  for file in "${candidates[@]}"; do
     name=${file:t}
-    if [[ "$name" != ops-${_ops_workspace}-[a-z0-9-]## ||
-          ( ${+functions[$name]} == 1 && "${_ops_workspace_functions[(Ie)$name]}" == 0 ) ]]; then
-      print -u2 -r -- "Cannot load workspace function: $name"
+    if [[ "$name" != ops-${scope}-[a-z0-9-]## || -L $file || ! -f $file ]]; then
+      print -u2 -r -- "Expected a regular ops-$scope-<action> file: $file"
+      return 1
+    fi
+    # The command hash can miss executables installed since the shell started.
+    if (( (${+functions[$name]} && ! ${previous[(Ie)$name]}) ||
+          (project && (${+aliases[$name]} || ${+galiases[$name]})) )) ||
+       { (( project )) && builtin whence -p -- "$name" >/dev/null; }; then
+      print -u2 -r -- "Helper name already in use: $name"
       return 1
     fi
     sources[$name]=$(<"$file") || return 1
-    if (( ! ${+_ops_workspace_sources[$name]} )) || [[ ${_ops_workspace_sources[$name]} != "${sources[$name]}" ]]; then
+    if [[ $mode == --if-changed && ( ${+_ops_workspace_sources[$name]} == 0 ||
+          ${_ops_workspace_sources[$name]} != "${sources[$name]}" ) ]]; then
       changed=1
     fi
   done
-  if [[ ${1-} == --if-changed ]]; then
+  if [[ $mode == --if-changed ]]; then
     (( changed || ${#sources} != ${#_ops_workspace_sources} )) || return 0
   else
     _ops_prepared=''
@@ -154,12 +228,19 @@ function ops-reload() {
     }
     replacements[$name]=$body
   done
-  for name in "${_ops_workspace_functions[@]}"; do
+  for name in "${previous[@]}"; do
     unfunction -- "$name"
   done
+  if (( project )); then
+    _ops_project_functions=()
+  fi
   for name in "${(@k)replacements}"; do
     functions[$name]=${replacements[$name]}
+    if (( project )); then
+      _ops_project_functions[$name]=${functions[$name]}
+    fi
   done
+  (( project )) && return 0
   _ops_workspace_functions=("${(@ok)replacements}")
   _ops_workspace_sources=("${(@kv)sources}")
   _ops_sync_menu_alias

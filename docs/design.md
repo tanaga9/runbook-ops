@@ -18,6 +18,7 @@ An operator should be able to run, inspect, and resume work in an ordinary termi
 | `ops.command` | macOS launcher for an interactive workspace |
 | `shell/` | Interactive workspace, command preparation and reload, and session metadata |
 | `workspaces/` | Shell function bodies for the selected workspace |
+| `ops/functions/` | Optional helpers owned by the target project, loaded explicitly in a workspace |
 | `bin/` | Session context, pane snapshots, command preparation, execution and results |
 | `plugins/runbook-ops/` | Skills and policy for writing and following readable procedures |
 | `ops/prompts/` | Optional examples of requests for chat or CLI use |
@@ -92,7 +93,16 @@ In a human-led workspace, helpers prepare editable commands and the operator exe
 
 An action menu is a workspace helper that uses interactive selection to prepare a command. A workspace can expose multiple action menus, and multiple workspaces can call the same menu implementation. Today, each cloud workspace advertises one short alias for its action menu.
 
-Each workspace helper is a zsh function body in a file named after the function, without an extension. The filename begins with `ops-<workspace>-`. A zsh `preexec` hook compares the active workspace's filenames and contents with the last successful load. Changes trigger the same validation as a manual `ops-reload`. The reload command loads every candidate in a clean child shell, then replaces only the active workspace's functions after all candidates load. Helper bodies should have no effects until called. Ordinary shell changes made by calling a helper are outside reload's scope.
+Each helper is a zsh function body in a file named after the function, without an extension. Choose its location by who owns the command.
+
+| Owner | Path | When definitions change |
+| --- | --- | --- |
+| Shared workspace | `workspaces/<workspace>/functions/ops-<workspace>-<action>` | Before the next command or on `ops-reload` |
+| Target project | `ops/functions/ops-project-<action>` | Only on [explicit load](runbook-usage.md#load-project-helpers) with `ops-load PROJECT_DIRECTORY` |
+
+The zsh `preexec` hook compares only the shared files with the last successful load. Project helpers are executable code from another checkout. Keep one reviewed set per session, independent of the working directory. Both paths use the same loader to parse each candidate in a clean child shell and replace the corresponding set only after all candidates pass. Removing definitions cannot undo effects of earlier calls.
+
+The shell keeps the installed project function bodies in memory. Only definitions that still match the recorded zsh bodies belong to the loader. An explicit load checks the current `PATH` for name conflicts, including commands installed after startup.
 
 For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf --no-mouse` for terminal menus and allow cancellation. Leave mouse dragging and copying to the terminal's own text selection. Reserve typed input for values the operator needs to supply directly.
 
@@ -100,7 +110,7 @@ For interactive selection from a list, use ↑/↓ to highlight an item and Ente
 
 Start with a command the operator already uses. Identify the fixed arguments, the target that changes, and any lookup that runs during preparation. For an action on a target already selected by a menu, add a label and matching branch to that menu. For an action also used directly, share one helper between the menu and the prompt.
 
-1. Use a file named `workspaces/<workspace>/functions/ops-<workspace>-<action>` with lowercase letters, digits and hyphens. Write a zsh function body starting with `emulate -L zsh`. See [ops-local-list](../workspaces/local/functions/ops-local-list) for a small example.
+1. Choose the path above and use lowercase letters, digits and hyphens for the action. Write a zsh function body starting with `emulate -L zsh`. See [ops-local-list](../workspaces/local/functions/ops-local-list) for a small example.
 2. Check arguments and return nonzero on failure. In a menu, clear `_ops_prepared` before selecting, use `_ops_pick` and propagate cancellation. Keep display labels separate from target identifiers. Use local `pipefail` for lookup pipelines.
 3. Pass the executable and each argument separately to `ops-prepare`. The operator reviews the resulting line and presses Enter. Avoid building shell text or evaluating output.
 4. Test with a temporary directory and fake CLIs. Check spaces in arguments, invalid targets, empty lists, cancellation and failed lookups. Confirm that only the expected lookups ran and no stale line was prepared.

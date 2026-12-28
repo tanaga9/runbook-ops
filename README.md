@@ -38,7 +38,7 @@ From another shell, use [`ops-exec`](docs/runbook-usage.md#execute-a-command-in-
 
 Use `ops-title "Review incoming requests"` to label a workspace. Press Ctrl+D at the empty workspace prompt to disconnect just your terminal and return to the picker. Choose **Join** to resume, even after the last terminal disconnects. Run `exit` to end the shared shell for everyone, or highlight a detached session and press Ctrl+X to review and end it.
 
-When you or an agent edit workspace helpers, the shell reloads changed definitions before it runs your next command. You can stay connected. See [workspace commands](docs/runbook-usage.md#human-led-workspaces).
+The shell refreshes [shared workspace helpers](docs/runbook-usage.md#human-led-workspaces) before each command. To use [project helpers](docs/runbook-usage.md#load-project-helpers), review the project's `ops/functions/ops-project-*` files and run `ops-load /path/to/project` in the workspace. Run `ops-load` to see the active project or `ops-load --clear` to remove its helpers.
 
 To activate the runbook venv, history, and prompt in your existing interactive zsh instead:
 

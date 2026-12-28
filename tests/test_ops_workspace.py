@@ -627,6 +627,133 @@ exec "$HOME/tools/tmux" "$@"
         terminal.expect("version-three")
         terminal.expect("exists-0")
 
+    def test_project_helpers_are_explicit_and_independent_of_workspace_reload(self):
+        project = self.root.parent / "project one"
+        helpers = project / "ops/functions"
+        helpers.mkdir(parents=True)
+        helper = helpers / "ops-project-example"
+        helper.write_text('print -r -- "$_ops_project_root/first"\n')
+        sid = self.start()
+        other = self.start()
+        check = 'print ${+functions[ops-project-example]}'
+        self.assertEqual(self.execute(sid, 'cd "../project one" && ' + check)["output"], "0\n")
+        loaded = self.execute(sid, "ops-load .")["output"]
+        self.assertIn(str(project), loaded)
+        self.assertIn("ops-project-example", loaded)
+        self.assertNotIn("/first", loaded)
+        self.assertEqual(self.execute(other, check)["output"], "0\n")
+        helper.write_text("print second\n")
+        self.helper.write_text("print workspace-update\n")
+        self.execute(sid, 'cd "$RUNBOOK_OPS_ROOT" && ops-reload')
+        line = "ops-project-example; ops-local-example"
+        self.assertEqual(self.execute(sid, line)["output"], f"{project}/first\nworkspace-update\n")
+        self.execute(sid, 'ops-load "../project one"')
+        self.assertEqual(self.execute(sid, line)["output"], "second\nworkspace-update\n")
+        self.execute(sid, "ops-load --clear")
+        self.assertEqual(self.execute(sid, check + "; ops-local-example")["output"], "0\nworkspace-update\n")
+
+    def test_project_switch_rejects_invalid_sets_and_preserves_the_previous_project(self):
+        first = self.root.parent / "first/ops/functions"
+        second = self.root.parent / "second/ops/functions"
+        for directory in (first, second):
+            directory.mkdir(parents=True)
+        (first / "ops-project-old").write_text('print -r -- "$_ops_project_root"\n')
+        sid = self.start()
+        self.execute(sid, "ops-load ../first")
+        self.execute(sid, "function ops-project-existing() { print original; }")
+        self.execute(sid, "alias ops-project-alias='print alias'")
+        switch = "ops-load ../second"
+        self.execute(sid, switch, expected=1)  # Empty directory
+        (second / "ops-project-new").write_text("print new\n")
+        for name, body in [("ops-project-broken", "if ;"), ("ops-local-example", "print shadow"),
+                           ("ops-project-existing", "print shadow"), ("ops-project-alias", "print shadow")]:
+            with self.subTest(name=name):
+                invalid = second / name
+                invalid.write_text(body + "\n")
+                self.execute(sid, switch, expected=1)
+                invalid.unlink()
+        link = second / "ops-project-link"
+        link.symlink_to(first / "ops-project-old")
+        self.execute(sid, switch, expected=1)
+        link.unlink()
+        check = 'ops-project-old; ops-project-existing; print ${+functions[ops-project-new]}'
+        self.assertEqual(self.execute(sid, check)["output"], f"{first.parent.parent}\noriginal\n0\n")
+        self.execute(sid, switch)
+        self.assertIn(str(second.parent.parent), self.execute(sid, "ops-load")["output"])
+        check = 'ops-project-new; print ${+functions[ops-project-old]}'
+        self.assertEqual(self.execute(sid, check)["output"], "new\n0\n")
+
+    def test_project_load_detects_commands_added_to_path_after_startup(self):
+        helpers = self.root.parent / "project/ops/functions"
+        helpers.mkdir(parents=True)
+        name = "ops-project-late"
+        (helpers / name).write_text("print helper\n")
+        sid = self.start()
+        # Populate zsh's command hash before adding the executable.
+        self.assertEqual(self.execute(sid, 'print ${+commands[ops-project-late]}')["output"], "0\n")
+        tool = self.root.parent / "tools" / name
+        tool.write_text("#!/bin/sh\necho external\n")
+        tool.chmod(0o700)
+        result = self.execute(sid, "ops-load ../project", expected=1)
+        self.assertIn(name, result["output"])
+        self.assertEqual(self.execute(sid, name)["output"], "external\n")
+
+    def test_project_reload_switch_and_clear_preserve_manual_definitions(self):
+        first = self.root.parent / "first/ops/functions"
+        second = self.root.parent / "second/ops/functions"
+        for directory in (first, second):
+            directory.mkdir(parents=True)
+            (directory / "ops-project-demo").write_text("print original\n")
+        (first / "ops-project-old").write_text("print old\n")
+        (second / "ops-project-new").write_text("print new\n")
+        sid = self.start()
+        self.execute(sid, "ops-load ../first")
+        self.execute(sid, "function ops-project-demo() { print manual; }")
+        for project in ("first", "second"):
+            conflict = self.execute(sid, f"ops-load ../{project}", expected=1)
+            self.assertIn("ops-project-demo", conflict["output"])
+        status = self.execute(sid, "ops-load")["output"]
+        self.assertIn(str(first.parent.parent), status)
+        self.assertIn("ops-project-old", status)
+        self.assertNotIn("ops-project-demo", status)
+        (second / "ops-project-demo").unlink()
+        self.execute(sid, "ops-load ../second")
+        line = 'ops-project-demo; ops-project-new; print ${+functions[ops-project-old]}'
+        self.assertEqual(self.execute(sid, line)["output"], "manual\nnew\n0\n")
+        self.execute(sid, "function ops-project-new() { print changed; }")
+        self.execute(sid, "ops-load --clear")
+        self.assertEqual(self.execute(sid, "ops-project-new")["output"], "changed\n")
+
+    def test_project_helper_prepares_an_editable_line_and_leaves_with_the_workspace(self):
+        project = self.root.parent / "client files"
+        helpers = project / "ops/functions"
+        helpers.mkdir(parents=True)
+        (helpers / "ops-project-show").write_text('emulate -L zsh\nops-prepare show "$_ops_project_root"\n')
+        (helpers / "ops-project-z").write_text("print original\n")
+        terminal = self.terminal("local")
+        terminal.expect(PROMPT)
+        terminal.send('function show() { print -r -- "$@" > reviewed; }\r')
+        terminal.expect(PROMPT)
+        terminal.send('ops-load "../client files"\r')
+        terminal.expect("Available: ops-project-show, ops-project-z")
+        terminal.expect(PROMPT)
+        terminal.send("ops-project-show\r")
+        terminal.expect("client files")
+        marker = self.root / "reviewed"
+        self.assertFalse(marker.exists())
+        terminal.send(" edited\r")
+        terminal.expect(PROMPT)
+        self.assertEqual(marker.read_text(), f"{project} edited\n")
+        terminal.send("function ops-project-z() { print manual; }\r")
+        terminal.expect(PROMPT)
+        terminal.send("ops-leave\r")
+        terminal.expect("Runbook mode ended")
+        terminal.send('print "remaining-${+functions[ops-project-show]}-'
+                      '${+_ops_project_root}-${+functions[ops-project-z]}"\r')
+        terminal.expect("remaining-0-0-1")
+        terminal.send("exit\r")
+        terminal.expect(PICKER)
+
     def test_full_id_cannot_select_a_different_session_by_its_title(self):
         query = "session.zzzzzzzzzzzz"
         sid = self.start(query)

@@ -28,7 +28,8 @@ If a trial involves a consequential write, apply the [testing policy](../../refe
 
 When asked to create or change a helper, confirm the workspace, the command to prepare, variable inputs and any lookups the operator permits. For an idea or review alone, describe the change and leave files untouched.
 
-- Inspect the nearest example under `$RUNBOOK_OPS_ROOT/workspaces/<workspace>/functions/` and the workspace helper guidance in `$RUNBOOK_OPS_ROOT/docs/design.md`. Prefer extending an existing menu when it already selects the right target.
+- Keep project-specific helpers in the target project's `ops/functions/ops-project-<action>`. For shared helpers, inspect `$RUNBOOK_OPS_ROOT/workspaces/<workspace>/functions/` and prefer extending a menu that already selects the right target. See the helper guidance in `$RUNBOOK_OPS_ROOT/docs/design.md`.
+- For project helpers, explain how to review the whole set and run `ops-load PROJECT_DIRECTORY` after edits. Leave the operator's session unchanged unless asked to load the project there.
 - Validate inputs, preserve the explicit target and pass separate arguments to `ops-prepare`. Keep the final command editable. Stop on a failed lookup or cancellation.
 - Test in a disposable shell using fake targets and substitute CLIs. Check the prepared arguments, cancellation and failure, including whether an earlier choice could carry over. Report the changed file, how to invoke it, and which effects remain untested. Leave live execution to the operator.
 
