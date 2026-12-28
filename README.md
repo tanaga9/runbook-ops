@@ -70,6 +70,8 @@ Describe the outcome in your own words. For an existing procedure, give its path
 | What you want to do | Skill | Example request |
 | --- | --- | --- |
 | Try an uncertain step together | [explore-runbook](plugins/runbook-ops/skills/explore-runbook/SKILL.md) | “Compare two ways to filter this sample. Show me where they disagree.” |
+| [Add a workspace helper](docs/design.md#adding-a-workspace-helper) | explore-runbook | “Add a Local helper that prepares a short Git status for a directory. Test it with a temporary directory and leave execution to me.” |
+| [Summarize an existing session](docs/runbook-usage.md#ask-for-a-session-summary) | [run-runbook](plugins/runbook-ops/skills/run-runbook/SKILL.md) | “Summarize SESSION_ID using metadata only. Tell me what is pending and stop.” |
 | Write or review a procedure | [develop-runbook](plugins/runbook-ops/skills/develop-runbook/SKILL.md) | “Use these findings to update the draft. Check which choices still need my judgment.” |
 | [Share feedback after working on your own](docs/runbook-usage.md#share-feedback-after-a-run) | develop-runbook | “I keep counting IDs by hand. What could we simplify in the weekly check?” |
 | Operate the terminal yourself | [run-runbook](plugins/runbook-ops/skills/run-runbook/SKILL.md) | “Guide me through this runbook. I'll run the commands.” |

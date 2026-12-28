@@ -86,17 +86,28 @@ An **action menu** is a workspace command that prepares an editable shell comman
 | Workspace | Action menu or direct helper |
 | --- | --- |
 | Local | `ops-local-list .` |
-| AWS | `aws-menu` picks a profile and prepares a caller identity check or an S3 bucket listing. |
-| Azure | `az-menu` picks a subscription and prepares a details query or a resource group listing. |
-| Salesforce | `sf-menu` picks an org and prepares a query for up to 10 accounts or opportunities. |
+| AWS | `aws-menu` picks a profile. Show caller identity, list S3 buckets, or list EC2 instance IDs, states and types in the configured region. |
+| Azure | `az-menu` picks a subscription. Show subscription details, list resource groups, or list virtual machines in a table. |
+| Salesforce | `sf-menu` picks an org. List up to 10 accounts, opportunities, or open cases. Cases show number, status and priority, most recently updated first. |
 
-Open an action menu without arguments. The cloud action menus list targets from the corresponding CLI, so make the CLI and its profiles or sign-ins available first. Select a target, then an action. Enter on the last list fills the next prompt with the complete command and its explicit target. Esc on either list returns to the shell. Use the direct helpers `ops-aws-identity PROFILE`, `ops-azure-account SUBSCRIPTION`, or `ops-salesforce-query ORG SOQL` if you already know the arguments.
+Open an action menu without arguments. The cloud action menus list targets from the corresponding CLI, so make the CLI and its profiles or sign-ins available first. Select a target, then an action. Enter on the last list fills the next prompt with the complete command and its explicit target. Esc on either list returns to the shell. Use the direct helpers `ops-aws-identity PROFILE`, `ops-azure-account SUBSCRIPTION`, or `ops-salesforce-query ORG SOQL` if you already know the arguments. See [adding a workspace helper](design.md#adding-a-workspace-helper) to add another action.
+
+For EC2, review both `--profile` and `--region` in the prepared line. The menu follows [AWS CLI v2 region precedence](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html). It uses the first exported setting in order, `AWS_REGION` then `AWS_DEFAULT_REGION`, and otherwise reads the selected profile with `aws configure get region`. A failed lookup or an empty or malformed region stops preparation. The menu checks the name format locally. It makes no EC2 request during selection.
 
 Review the prepared command at the next prompt. Edit it, clear it with Ctrl+C or your shell's line-clearing binding, or press Enter to run it. If preparation fails, stop before the dependent operation. Check the real target state before retrying an interrupted operation.
 
 When you or an agent add, edit, or remove files under `workspaces/<workspace>/functions/`, the active shell checks for changes before running each command line. The next command can use the updated helpers even if the prompt was already open during the edit. Joining alone leaves the shell untouched. An update never rewrites a prepared command or interrupts a running one.
 
 If any helper fails to load, the shell reports the error and keeps the previous definitions. It tries again on the next command. Use `ops-reload` to force a reload manually. A manual reload clears any command waiting to be inserted at the next prompt. Choose **New** for changes to shell startup files, shared shell code, or tmux settings.
+
+### Ask for a session summary
+
+Give Codex the session ID and the scope of inspection. [run-runbook](../plugins/runbook-ops/skills/run-runbook/SKILL.md#summarize-an-existing-workspace) can summarize a session without a runbook. For example, replace `SESSION_ID` in either request.
+
+- “Summarize SESSION_ID using metadata only. Leave my input and terminal output private.”
+- “Summarize SESSION_ID. You may read the screen and up to 50 recent lines of history. Flag failures and tell me what to check next. Stop there.”
+
+Codex checks the last operation and workspace state again before reporting. If the prompt changed from `editing` to `idle`, the summary flags that change and leaves open whether the line ran or was discarded. The checks are snapshots and can miss activity between them. A summary leaves control with the current operator.
 
 ### Share a workspace with Codex
 

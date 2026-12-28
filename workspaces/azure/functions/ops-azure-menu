@@ -27,8 +27,9 @@ for account in json.load(sys.stdin):
 selected=$(_ops_pick 'Azure subscription > ' "$candidates" --delimiter=$'\t' --with-nth=2..) || return $?
 subscription=${selected%%$'\t'*}
 label=${selected#*$'\t'}
-action=$(_ops_pick "$label > " $'Show subscription details\nList resource groups') || return $?
+action=$(_ops_pick "$label > " $'Show subscription details\nList resource groups\nList virtual machines') || return $?
 case "$action" in
   'Show subscription details') ops-azure-account "$subscription" ;;
   'List resource groups') ops-prepare az group list --subscription "$subscription" ;;
+  'List virtual machines') ops-prepare az vm list --subscription "$subscription" --output table ;;
 esac

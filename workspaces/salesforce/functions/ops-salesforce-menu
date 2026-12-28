@@ -30,8 +30,11 @@ for group in ("sandboxes", "scratchOrgs", "devHubs", "other", "nonScratchOrgs"):
 selected=$(_ops_pick 'Salesforce org > ' "$candidates" --delimiter=$'\t' --with-nth=2..) || return $?
 username=${selected%%$'\t'*}
 label=${selected#*$'\t'}
-action=$(_ops_pick "$label > " $'List up to 10 accounts\nList up to 10 opportunities') || return $?
+action=$(_ops_pick "$label > " $'List up to 10 accounts\nList up to 10 opportunities\nList up to 10 recently updated open cases') || return $?
 case "$action" in
   'List up to 10 accounts') ops-salesforce-query "$username" 'SELECT Id, Name FROM Account LIMIT 10' ;;
   'List up to 10 opportunities') ops-salesforce-query "$username" 'SELECT Id, Name FROM Opportunity LIMIT 10' ;;
+  'List up to 10 recently updated open cases')
+    ops-salesforce-query "$username" \
+      'SELECT CaseNumber, Status, Priority FROM Case WHERE IsClosed = false ORDER BY LastModifiedDate DESC LIMIT 10' ;;
 esac

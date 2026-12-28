@@ -1,6 +1,6 @@
 ---
 name: explore-runbook
-description: Work out a procedure with the operator through small trials when the next action, success criteria, or exception handling is unclear. Start from a goal, a draft, or a specific uncertainty in an existing runbook.
+description: Work out a procedure through small trials or help an operator turn a repeated CLI action into an editable ops workspace helper. Start from a goal, a draft, or a specific uncertainty.
 ---
 
 # Explore a procedure together
@@ -23,6 +23,14 @@ If a trial involves a consequential write, apply the [testing policy](../../refe
 - For a shared trial, you can [start a terminal for the operator to join](../run-runbook/SKILL.md#share-a-terminal). If work changes hands, follow the [handoff guidance](../run-runbook/SKILL.md#hand-off-work-during-a-run). Check for pending or partial effects before retrying.
 - Compare the result with the goal. Show what you observed, what you infer, and the choice you recommend. When the difference depends on the operator's intent, ask the specific question that would change the next trial. If no reply is possible, report the open choice and where to resume.
 - When the operator corrects a choice, identify the reason and try a nearby exception within scope. Keep one-time preferences local. If a helper obscures the result, suggest a concrete improvement. Edit a helper only when requested. For such edits, use the [testing policy](../../references/runbook-policy.md#how-much-to-test) to test the helper independently before using it.
+
+## Turn a repeated command into a workspace helper
+
+When asked to create or change a helper, confirm the workspace, the command to prepare, variable inputs and any lookups the operator permits. For an idea or review alone, describe the change and leave files untouched.
+
+- Inspect the nearest example under `$RUNBOOK_OPS_ROOT/workspaces/<workspace>/functions/` and the workspace helper guidance in `$RUNBOOK_OPS_ROOT/docs/design.md`. Prefer extending an existing menu when it already selects the right target.
+- Validate inputs, preserve the explicit target and pass separate arguments to `ops-prepare`. Keep the final command editable. Stop on a failed lookup or cancellation.
+- Test in a disposable shell using fake targets and substitute CLIs. Check the prepared arguments, cancellation and failure, including whether an earlier choice could carry over. Report the changed file, how to invoke it, and which effects remain untested. Leave live execution to the operator.
 
 ## Hand the findings back
 

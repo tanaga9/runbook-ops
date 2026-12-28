@@ -96,6 +96,29 @@ Each workspace helper is a zsh function body in a file named after the function,
 
 For interactive selection from a list, use ↑/↓ to highlight an item and Enter to select it. Use `fzf --no-mouse` for terminal menus and allow cancellation. Leave mouse dragging and copying to the terminal's own text selection. Reserve typed input for values the operator needs to supply directly.
 
+### Adding a workspace helper
+
+Start with a command the operator already uses. Identify the fixed arguments, the target that changes, and any lookup that runs during preparation. For an action on a target already selected by a menu, add a label and matching branch to that menu. For an action also used directly, share one helper between the menu and the prompt.
+
+1. Use a file named `workspaces/<workspace>/functions/ops-<workspace>-<action>` with lowercase letters, digits and hyphens. Write a zsh function body starting with `emulate -L zsh`. See [ops-local-list](../workspaces/local/functions/ops-local-list) for a small example.
+2. Check arguments and return nonzero on failure. In a menu, clear `_ops_prepared` before selecting, use `_ops_pick` and propagate cancellation. Keep display labels separate from target identifiers. Use local `pipefail` for lookup pipelines.
+3. Pass the executable and each argument separately to `ops-prepare`. The operator reviews the resulting line and presses Enter. Avoid building shell text or evaluating output.
+4. Test with a temporary directory and fake CLIs. Check spaces in arguments, invalid targets, empty lists, cancellation and failed lookups. Confirm that only the expected lookups ran and no stale line was prepared.
+
+Run this check from the checkout root. It substitutes a printer for `ops-prepare` and passes a directory followed by a regular file to the helper. It never executes `ls`.
+
+```zsh
+zsh -f -c '
+  ops-prepare() { print -rl -- "$@"; }
+  ops-local-list() { source workspaces/local/functions/ops-local-list; }
+  ops-local-list . || exit 1
+  ops-local-list README.md
+  [[ $? == 2 ]]
+'
+```
+
+Expect `ls`, `-la`, `--` and the absolute checkout path on separate lines, then a usage error for `README.md`. In a disposable workspace, check that the helper reloads and leaves the line editable. Clear it with Ctrl+C. If the shell reports a reload failure, the previous definitions remain active.
+
 ## Session lifecycle
 
 The launcher starts each workspace in a detached session on a private tmux server. An interactive launch attaches the first client immediately. With `--detach`, the launcher waits for the workspace prompt, matches the private socket to the registered pane, and returns session metadata. The picker checks the registered checkout, socket, and pane identity both when listing and when joining. All clients share the same pane. The server keeps a registered workspace alive between connections and cleans up its sockets when the shell exits.

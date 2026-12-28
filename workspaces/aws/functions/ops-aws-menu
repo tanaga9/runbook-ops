@@ -12,8 +12,25 @@ for profile in "${(@f)profiles}"; do
   [[ -n "$profile" && "$profile" != -* && "$profile" != *[[:cntrl:]]* ]] && candidates+=("$profile")
 done
 profile=$(_ops_pick 'AWS profile > ' "${(F)candidates}") || return $?
-action=$(_ops_pick "$profile > " $'Show caller identity\nList S3 buckets') || return $?
+action=$(_ops_pick "$profile > " $'Show caller identity\nList S3 buckets\nList EC2 instances in the configured region') || return $?
 case "$action" in
   'Show caller identity') ops-aws-identity "$profile" ;;
   'List S3 buckets') ops-prepare aws s3api list-buckets --profile "$profile" ;;
+  'List EC2 instances in the configured region')
+    # Match AWS CLI v2 precedence. Only exported variables reach the CLI.
+    local region
+    if [[ ${(t)AWS_REGION} == *export* ]]; then
+      region=$AWS_REGION
+    elif [[ ${(t)AWS_DEFAULT_REGION} == *export* ]]; then
+      region=$AWS_DEFAULT_REGION
+    elif ! region=$(AWS_PAGER='' command aws configure get region --profile "$profile"); then
+      print -u2 -r -- "Could not read the region for $profile. Check the profile or export AWS_REGION."
+      return 1
+    fi
+    if [[ ! $region =~ '^[a-z][a-z0-9]*(-[a-z0-9]+)+-[0-9]+$' ]]; then
+      print -u2 'Missing or malformed AWS region. Check AWS_REGION, AWS_DEFAULT_REGION and the selected profile.'
+      return 1
+    fi
+    ops-prepare aws ec2 describe-instances --profile "$profile" --region "$region" \
+      --query 'Reservations[].Instances[].{ID:InstanceId,State:State.Name,Type:InstanceType}' --output table ;;
 esac
