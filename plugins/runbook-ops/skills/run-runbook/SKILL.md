@@ -58,9 +58,9 @@ Keep the returned `session_id` and `command_id` together. Read the JSON even on 
 | `finished` | Apply the [same outcome checks](#follow-the-procedure) as for local commands using `exit_code`, the reported outcome and current evidence. |
 | `interrupted` | Inspect partial effects before applying the documented recovery procedure. |
 | `cancelled` or busy | Preserve operator input. Coordinate before trying again. Never send Enter or clear the prompt. |
-| `unknown` or missing confirmation | Query the same ID if available. Check the actual target for effects before deciding whether a retry is safe. |
+| `unknown` or missing confirmation | Query the same ID if available. A suspended job can still change the target. Check for pending work and actual effects with the operator before considering a retry. Leave job control to the operator. |
 
-If `truncated` is true or `output` is null, obtain missing evidence with an authorized read-only check. Pause dependent work if verification remains incomplete.
+If `helper_reload_failed` is true, previous helper definitions remained active. Check the actual effects and pause work that depends on the update. If `truncated` is true or `output` is null, obtain missing evidence with an authorized read-only check. Pause dependent work if verification remains incomplete.
 
 ## Hand off work during a run
 

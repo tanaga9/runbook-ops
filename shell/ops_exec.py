@@ -58,6 +58,9 @@ def wait_for_result(directory, command_id, timeout, *, acknowledged=False):
         if remaining <= 0:
             return dict(result, state="running", exit_code=None)
         time.sleep(min(remaining, 0.05))
+    if state.endswith(" helper-reload-failed"):
+        result["helper_reload_failed"] = True
+        state = state.removesuffix(" helper-reload-failed")
     if state in ("cancelled", "unknown"):
         return dict(result, state=state, exit_code=None)
     code = int(state)

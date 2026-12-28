@@ -136,9 +136,11 @@ function _ops_restore_exec_key() {
 }
 
 function _ops_finish_exec() {
-  local record="$_ops_session_dir/exec.$1"
+  local record="$_ops_session_dir/exec.$1" result=$2
   _ops_restore_exec_key
-  print -rn -- "$2" > "$record.tmp" && command mv -f -- "$record.tmp" "$record"
+  [[ -z ${_ops_exec_reload_failed-} ]] || result+=' helper-reload-failed'
+  print -rn -- "$result" > "$record.tmp" && command mv -f -- "$record.tmp" "$record"
+  unset _ops_exec_reload_failed
   unset _ops_exec_pending _ops_exec_line _ops_exec_id _ops_exec_status _ops_exec_typed
   _ops_exec_records+=("$record")
   if (( ${#_ops_exec_records} > 16 )); then

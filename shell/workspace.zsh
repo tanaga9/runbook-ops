@@ -101,7 +101,12 @@ function _ops_sync_menu_alias() {
 function _ops_refresh_helpers() {
   # The editor may have been idle while another process edited a helper.
   # Keep later hooks running even if the new definitions fail validation.
-  [[ $2 == ops-reload ]] || ops-reload --if-changed || true
+  if [[ $2 != ops-reload ]] && ! ops-reload --if-changed; then
+    # preexec diagnostics reach the pane before ops-exec starts capturing.
+    if [[ -n ${_ops_exec_id-} ]]; then
+      typeset -g _ops_exec_reload_failed=1
+    fi
+  fi
 }
 
 function ops-reload() {

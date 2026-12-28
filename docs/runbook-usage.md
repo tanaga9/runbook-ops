@@ -57,7 +57,7 @@ Each **Join** row shows the workspace, attached terminal count or `detached`, ag
 Pass `local`, `aws`, `azure`, or `salesforce` to start a fresh workspace directly in the checkout directory. The same controls apply to sessions started by a person or an agent.
 
 - **Leave and resume later.** Press Ctrl+D at the empty main workspace prompt to return just your terminal to the picker. With text on the line or a program running, Ctrl+D retains its usual meaning. You can also close the terminal window. Even the last client can disconnect. Use **Join** with the same session ID to resume, or [browse missed output](#browse-history-without-joining).
-- **Clean up a detached session.** Highlight its **Join** row and press Ctrl+X. Review the session and choose **End session**. Enter defaults to **Cancel**. The picker checks for attached terminals, pending input, and shell jobs before and after confirmation. If the workspace is busy, choose **Join** to review the work first. Ending the shell clears its variables.
+- **Clean up a detached session.** Highlight its **Join** row and press Ctrl+X. Review the session and choose **End session**. Enter defaults to **Cancel**. The picker checks for attached terminals, pending input, and shell jobs before and after confirmation. If a new operation was recorded during confirmation, the session stays open. Choose **Join** to review the work before trying again. Ending the shell clears its variables.
 - **End the workspace for everyone.** Run `exit` at the workspace prompt. All connected terminals return to the picker.
 - **Close the picker.** Press Esc or Ctrl+D.
 
@@ -105,7 +105,7 @@ Tell Codex the runbook, workspace, and session ID displayed at startup, or use t
 | Command | Result |
 | --- | --- |
 | `bin/ops-context SESSION_ID` | Workspace and process information for the selected session |
-| `bin/ops-last SESSION_ID` | Timing, working directory, and exit status of the last recorded command. Updated when the prompt returns. Exit status 130 is labeled interrupted. |
+| `bin/ops-last SESSION_ID` | Timing, working directory, and exit status of the last recorded command. Updated when the prompt returns. Exit status 130 is labeled interrupted. Standalone calls to `ops-context`, `ops-last`, `ops-observe` and `ops-history` at the workspace prompt preserve the prior result. Helpers and compound commands update it. |
 | `bin/ops-observe SESSION_ID` | A snapshot of the visible tmux pane, including input currently on screen and visible nested-shell output. Supply the session ID even inside the workspace. |
 | `bin/ops-observe SESSION_ID --history-lines 100` | The visible pane plus up to 100 recent lines from tmux scrollback. |
 
@@ -183,7 +183,11 @@ Read the JSON fields `session_id`, `command_id`, `state` and `exit_code`. Submis
 | `running` | The client exits with 124. Poll the same ID. A status request without a timeout returns immediately. |
 | `finished` or `interrupted` | The client returns the command's exit code. Code 130 is labeled interrupted. Verify the actual effects before continuing. |
 | `cancelled` | The editor cancelled the request before execution. Check the prompt and coordinate with the operator. |
-| `unknown` or missing confirmation | If the shell exits after accepting a command, the client can return its ID with a null exit code. Inspect the target before considering another submission. The operation may have completed. |
+| `unknown` or missing confirmation | The shell may have exited or a job may be suspended. Inspect the workspace and target before considering another submission. The operation may still change the target. |
+
+If Ctrl+Z suspends a delegated job, `ops-exec` and `ops-last` report `unknown` with a null exit code. Join the workspace and check `jobs` before deciding how to proceed. Resuming with `fg` is a separate operator action. The original command ID stays `unknown`.
+
+If `helper_reload_failed` is true, the workspace kept the previous helper definitions. The command ran and its own exit code still applies. Check the pane for the reload error and verify effects before relying on an edited helper.
 
 `finished` means the shell returned. For example, a command can itself exit with 124. If `state` is `finished` and `exit_code` is 124, the command has ended. Only `running` calls for polling a pending command. Check the [reported outcome](#when-a-check-fails) before advancing.
 

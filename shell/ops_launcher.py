@@ -9,7 +9,7 @@ import sys
 import time
 
 from ops_context import (
-    SESSION_ID, pane_address, prompt_access, prompt_request, read_session,
+    SESSION_ID, pane_address, prompt_access, prompt_request, read_operation, read_session,
     session_registry, sessions, tmux, verified_pane,
 )
 
@@ -76,6 +76,8 @@ def end_workspace(session_id):
         raise ValueError("End a workspace from the interactive picker.")
     if tmux(address, "display-message", "-p", "-t", pane_id, "#{session_attached}").strip() != "0":
         raise ValueError("This workspace still has attached terminals.")
+    directory = session_registry() / session_id
+    operation = read_operation(directory)
     require_idle(address)
     choice = subprocess.run(
         ["fzf", "--sync", "--height=7", "--layout=reverse", "--no-sort", "--no-multi", "--no-mouse",
@@ -88,10 +90,12 @@ def end_workspace(session_id):
         return
 
     # The operator may have spent time at the confirmation prompt.
-    with prompt_access(session_registry() / session_id):
+    with prompt_access(directory):
         if selected_workspace(session_id) != (session, address, pane_id):
             raise ValueError("The workspace changed. Review it again.")
         require_idle(address)
+        if read_operation(directory) != operation:
+            raise ValueError("A command completed during confirmation. Review the workspace again.")
         message = tmux(address, "if-shell", "-F", "-t", pane_id, "#{session_attached}",
                        "display-message -p 'A terminal joined the workspace.'", "kill-session -t =ops")
     if message.strip():

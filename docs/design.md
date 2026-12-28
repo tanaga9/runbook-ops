@@ -1,5 +1,17 @@
 # Design
 
+## Keep the workspace simple
+
+An operator should be able to run, inspect, and resume work in an ordinary terminal even when no agent is present. Keep the shared layer small enough that an operator can explain what a command did and decide what to do next.
+
+- **Start with a concrete need.** Try composing existing commands first. Put guidance about delegation in a Skill and workspace shortcuts in a helper. Extend an existing interface when several workflows need the same behavior. Add a command only when it has a distinct responsibility.
+- **Give each fact one owner.** Ask zsh about jobs and pending input, and tmux about panes and clients. Reuse the existing operation and command records for past results. Check live state again at the point of action.
+- **Keep judgment visible.** The operator and Skills decide who acts. The shell enforces checks that must hold even if two callers act at once. Keep case-specific decisions with the procedure.
+- **Report uncertainty.** When completion cannot be established, return `unknown` and preserve the evidence available for inspection. Leave retries and recovery to an explicit decision after checking actual effects.
+- **Limit maintenance costs.** Before adding a dependency, persistent file, or background service, identify what the existing tools cannot do and who will handle failures and cleanup. Look for behavior the change can consolidate or remove. Test the failure that motivated it and the nearest normal case.
+
+## Responsibilities
+
 | Location | Responsibility |
 | --- | --- |
 | `codex-model.txt` | Shared model name read by Codex invocation commands |
@@ -91,7 +103,9 @@ The tmux config keeps the terminal's normal screen buffer and native mouse selec
 
 `ops-history` captures the retained scrollback and visible pane through the same verified socket. Interactive calls open the snapshot in the caller's terminal without attaching a client or sending input to the workspace.
 
-`ops-input` verifies the registered pane and sends one command line through a private socket in the same directory. The workspace listens while its main zsh editor is active and inserts the text only into an empty buffer. The operator presses Enter to execute it. The picker asks the editor whether the prompt is empty and free of shell jobs before ending a detached session. It locks the session record during the final check and shutdown to exclude new submissions.
+`ops-input` verifies the registered pane and sends one command line through a private socket in the same directory. The workspace listens while its main zsh editor is active and inserts the text only into an empty buffer. The operator presses Enter to execute it.
+
+The picker checks for an empty prompt and no shell jobs before and after confirmation. A command can finish while the dialog is open and leave the prompt idle again. The picker compares the last operation across that interval and rejects a stale confirmation. It locks the session record during the final check and shutdown to exclude new submissions.
 
 `ops-exec` uses the same lock and pane checks. An execution request carries a random command ID and a single line over the private socket. The editor checks for jobs and pending input, then temporarily binds a dedicated widget. Outside copy mode, tmux sends a single NUL to wake the widget. A temporary keymap holds competing keystrokes until the widget consumes the NUL, so it cannot become input to a program the operator starts. The widget restores the original bindings and checks the editor again before accepting a guarded expression that evaluates the submitted line in the current zsh.
 

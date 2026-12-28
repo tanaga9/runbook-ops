@@ -68,7 +68,7 @@ def read_operation(directory):
         state, started, ended, exit_code, cwd = read_fields(directory / "operation", 5)
     except FileNotFoundError:
         return {"state": "unknown"}
-    if not ended or not exit_code:
+    if not ended or (not exit_code and state != "unknown"):
         return {"state": "unknown"}
     started_at, ended_at = float(started), float(ended)
     return {
@@ -76,7 +76,7 @@ def read_operation(directory):
         "started_at": started_at,
         "ended_at": ended_at,
         "duration_seconds": max(0, ended_at - started_at),
-        "exit_code": int(exit_code),
+        "exit_code": int(exit_code) if exit_code else None,
         "cwd": cwd,
     }
 

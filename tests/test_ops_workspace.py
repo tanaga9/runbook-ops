@@ -491,6 +491,56 @@ exec "$HOME/tools/tmux" "$@"
         self.command("bin/ops-input", sid, "print handoff")
         self.assertIn("print handoff", self.command("bin/ops-observe", sid))
 
+    def test_suspended_exec_stays_unknown_even_after_manual_resume(self):
+        sid = self.start()
+        address = self.socket(sid)
+        # Stop only the foreground child. It can still perform work after fg.
+        result = self.execute(sid, "sh -c 'kill -STOP $$; echo done > resumed'", "--timeout", "3", expected=1)
+        self.assertEqual(result["state"], "unknown")
+        self.assertIsNone(result["exit_code"])
+        operation = json.loads(self.command("bin/ops-last", sid))["operation"]
+        self.assertEqual(operation["state"], "unknown")
+        self.assertIsNone(operation["exit_code"])
+        self.assertFalse((self.root / "resumed").exists())
+        self.command("tmux", "-S", address, "send-keys", "fg", "Enter")
+        self.wait_for(lambda: (self.root / "resumed").exists() and address.with_name("prompt").is_socket(),
+                      "the stopped job did not finish after fg")
+        self.assertEqual(self.execute(sid, "--status", result["command_id"], expected=1), result)
+        self.assertEqual(self.execute(sid, "(exit 146)", expected=146)["state"], "finished")
+
+    def test_last_skips_only_standalone_readers(self):
+        terminal = self.terminal("local")
+        terminal.expect(PROMPT)
+        (session,) = json.loads(self.command("bin/ops-context"))
+        sid = session["session_id"]
+
+        def run_line(line):
+            terminal.send(line + "\r")
+            terminal.expect(PROMPT)
+            return json.loads(self.command("bin/ops-last", sid))["operation"]
+
+        previous = run_line("true")
+        self.assertEqual(run_line("command -- ops-last"), previous)
+        self.assertEqual(run_line('bin/ops-context "$OPS_SESSION_ID"'), previous)
+        self.assertEqual(run_line("ops-local-example && false")["exit_code"], 1)
+        self.assertEqual(run_line("ops-local-example")["exit_code"], 0)
+        self.assertEqual(run_line("ops-last && false")["exit_code"], 1)
+        self.assertEqual(run_line("ops-last > saved")["exit_code"], 0)
+
+    def test_exec_warns_when_using_previous_helpers(self):
+        sid = self.start()
+        self.helper.write_text("print version-two\n")
+        broken = self.helpers / "ops-local-broken"
+        broken.write_text("if ;\n")
+        old = self.execute(sid, "ops-local-example")
+        self.assertEqual(old["output"], "version-one\n")
+        self.assertTrue(old.get("helper_reload_failed"))
+        broken.unlink()
+        new = self.execute(sid, "ops-local-example")
+        self.assertEqual(new["output"], "version-two\n")
+        self.assertFalse(new.get("helper_reload_failed"))
+        self.assertEqual(self.execute(sid, "--status", old["command_id"]), old)
+
     def test_helper_reload_publishes_only_a_complete_valid_set(self):
         terminal = self.terminal("local")
         terminal.expect(PROMPT)
@@ -550,6 +600,17 @@ exec "$HOME/tools/tmux" "$@"
         picker.select_session(sid, CTRL_X)
         picker.expect("pending input")
         self.assertIn("print pending", self.command("bin/ops-observe", sid))
+
+    def test_cleanup_rejects_work_completed_during_confirmation(self):
+        sid = self.start()
+        self.execute(sid, "review=original")
+        picker = self.terminal()
+        picker.select_session(sid, CTRL_X)
+        picker.expect("End session?")
+        self.execute(sid, "review=changed")
+        picker.send("\x1b[B\r")
+        picker.expect("A command completed during confirmation")
+        self.assertEqual(self.execute(sid, "print $review")["output"], "changed\n")
 
     def test_cleanup_waits_for_a_running_command_and_removes_idle_session(self):
         sid = self.start()

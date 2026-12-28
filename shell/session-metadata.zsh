@@ -64,7 +64,12 @@ function _ops_command_started() {
     [[ "${words[1]-}" != -- ]] || shift words
   fi
   local command_name=${(Q)words[1]}
-  [[ "${command_name:t}" == ops-* ]] && return 0
+  # A reader alone preserves the previous result. Record helpers and compound
+  # lines even when their first command happens to be a reader.
+  if [[ ${command_name:t} == (ops-last|ops-context|ops-observe|ops-history) &&
+        $2 != *[$';&|<>()\n`']* ]]; then
+    return 0
+  fi
   _ops_started=$EPOCHREALTIME
   _ops_started_cwd=$PWD
   if [[ -n ${_ops_exec_id-} ]]; then
@@ -74,12 +79,18 @@ function _ops_command_started() {
 
 function _ops_command_finished() {
   local command_status=$?
-  if [[ -n ${_ops_exec_id-} ]]; then
-    typeset -g _ops_exec_status=$command_status
-  fi
-  [[ -n "${_ops_started-}" ]] || return 0
   local outcome=finished session=$_ops_session_dir
   (( command_status == 130 )) && outcome=interrupted
+  if [[ -n ${_ops_exec_id-} ]]; then
+    # ops-exec starts with no jobs. A suspended job can still change the
+    # target after the operator resumes it, regardless of the shell status.
+    if [[ -n ${(M)jobstates:#suspended:*} ]]; then
+      outcome=unknown
+      command_status=''
+    fi
+    typeset -g _ops_exec_status=${command_status:-unknown}
+  fi
+  [[ -n "${_ops_started-}" ]] || return 0
   if ! printf '%s\0' "$outcome" "$_ops_started" "$EPOCHREALTIME" "$command_status" "$_ops_started_cwd" > "$session/operation.tmp" ||
      ! command mv -f -- "$session/operation.tmp" "$session/operation"; then
     print -u2 'Could not record ops command result.'
